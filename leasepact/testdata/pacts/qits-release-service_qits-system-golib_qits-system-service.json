@@ -1,6 +1,6 @@
 {
   "consumer": {
-    "name": "qits-release-goservice"
+    "name": "qits-release-service"
   },
   "interactions": [
     {
@@ -11,7 +11,7 @@
             "operationId": "purgeWorkVolume"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "event": "ReleaseRequestEnded",
             "kind": "event"
           },
@@ -89,7 +89,7 @@
             "operationId": "holdWorkVolume"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "event": "ReleaseRequestOpened",
             "kind": "event"
           },
@@ -221,7 +221,7 @@
             "operationId": "holdWorkVolume"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "event": "ReleaseRequestOpened",
             "kind": "event"
           },
@@ -353,7 +353,7 @@
             "operationId": "createLease"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "kind": "schedule",
             "schedule": "ReleaseSteps.run"
           },
@@ -531,7 +531,7 @@
             "operationId": "endLease"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "kind": "schedule",
             "schedule": "ReleaseSteps.run"
           },
@@ -707,7 +707,7 @@
             "operationId": "getLease"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "kind": "schedule",
             "schedule": "ReleaseSteps.run"
           },
@@ -883,7 +883,7 @@
             "operationId": "getTargetCapacity"
           },
           "qits-trigger": {
-            "app": "qits-release-goservice",
+            "app": "qits-release-service",
             "kind": "schedule",
             "schedule": "ReleaseSteps.run"
           },
