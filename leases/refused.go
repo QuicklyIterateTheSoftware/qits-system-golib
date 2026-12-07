@@ -17,6 +17,10 @@ const (
 	CodeNotYourLease     = "NOT_YOUR_LEASE"      // 403: another owner's lease
 	CodeImageNotAllowed  = "IMAGE_NOT_ALLOWED"   // 400: the image is not the slot type's
 	CodeEnvKeyNotAllowed = "ENV_KEY_NOT_ALLOWED" // 400: an env key the runner sets itself
+
+	CodeWorkVolumePurging          = "WORK_VOLUME_PURGING"           // 409: a hold of a volume marked for removal
+	CodeNoReleaseTarget            = "NO_RELEASE_TARGET"             // 409: a hold while no target offers release memory
+	CodeReleaseMemoryExceedsMemory = "RELEASE_MEMORY_EXCEEDS_MEMORY" // 400: an offer above the target's memory
 )
 
 // Refused is every failure of a call: qits-system answered something other

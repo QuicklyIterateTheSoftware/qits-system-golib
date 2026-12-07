@@ -80,5 +80,6 @@
       "generation": 0,
       "requestedAt": null
     }
-  }
+  },
+  "releaseMemory": null
 }

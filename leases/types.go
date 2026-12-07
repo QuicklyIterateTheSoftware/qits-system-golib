@@ -18,7 +18,17 @@ const (
 	SlotWorkspace SlotType = "WORKSPACE"
 	SlotDesk      SlotType = "DESK"
 	SlotAgent     SlotType = "AGENT"
+	// SlotRelease is counted in MB of release memory, not slots: see
+	// CreateLease.ReleaseMemory.
+	SlotRelease SlotType = "RELEASE"
 )
+
+// MB is one unit of release memory: 1 MiB, docker's "m".
+const MB = 1 << 20
+
+// ReleaseMB is a RELEASE lease's release memory: n MB. 0 is a checkout or
+// dependency step, which takes none and runs under a small fixed limit.
+func ReleaseMB(n int) *int { return &n }
 
 // LeaseState is a lease's life, as qits-system spells it.
 type LeaseState string
@@ -50,7 +60,8 @@ type CreateLease struct {
 	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
 	ProjectID string `json:"projectId,omitempty"`
 	// WorkKey names the work volume, kept between leases: ws-<rowId>,
-	// desk-<deskId>, agent-<agentId>. A CI lease has none.
+	// desk-<deskId>, agent-<agentId>, a release request's key. A CI lease
+	// has none; a RELEASE lease must have one.
 	WorkKey string `json:"workKey,omitempty"`
 	// Priority: higher first. Always sent, 0 by default.
 	Priority int       `json:"priority"`
@@ -64,6 +75,11 @@ type CreateLease struct {
 	// Builds says the lease sends image builds to the target's shared
 	// builder. qits-system keeps it on a CI lease only.
 	Builds bool `json:"builds,omitempty"`
+	// ReleaseMemory is the MB a RELEASE lease takes from its target's
+	// release memory (ReleaseMB). A RELEASE lease must send it, 0 included;
+	// any other type must not. qits-system sets the container's memory
+	// limit from it and ignores Spec.Limits.Memory.
+	ReleaseMemory *int `json:"releaseMemory,omitempty"`
 }
 
 // Adopt is a retired runner's work to take over: its container and volume.
@@ -143,6 +159,8 @@ type Lease struct {
 	ResolversStale bool     `json:"resolversStale"`
 	// Generation counts refreshes; 0 is never refreshed.
 	Generation int64 `json:"generation"`
+	// ReleaseMemory is a RELEASE lease's MB; nil on any other type.
+	ReleaseMemory *int `json:"releaseMemory"`
 }
 
 // ListFilter narrows ListLeases. Empty fields filter nothing. A qits:system
@@ -153,7 +171,8 @@ type ListFilter struct {
 	TargetID string
 }
 
-// WorkVolume is the purge API's answer: the volume, marked for removal.
+// WorkVolume is a work volume as the hold and purge APIs answer it.
+// PurgeRequestedAt is nil until it is marked for removal.
 type WorkVolume struct {
 	OwnerApp         string     `json:"ownerApp"`
 	WorkKey          string     `json:"workKey"`
@@ -189,6 +208,17 @@ type Target struct {
 	RegisteredAt *time.Time `json:"registeredAt"`
 	LastSeenAt   *time.Time `json:"lastSeenAt"`
 	CreatedAt    *time.Time `json:"createdAt"`
+	// ReleaseMemory is the release memory the target offers; nil when it
+	// offers none.
+	ReleaseMemory *ReleaseMemory `json:"releaseMemory"`
+}
+
+// ReleaseMemory is a target's release memory in MB: what it offers, what its
+// RELEASE leases take, and what is free.
+type ReleaseMemory struct {
+	Total int `json:"total"`
+	Used  int `json:"used"`
+	Free  int `json:"free"`
 }
 
 // SlotCounts are slots per type.
@@ -216,7 +246,8 @@ type Login struct {
 }
 
 // Capacity is how many more leases of one type the targets can grant now
-// (qits-system's TargetCapacity).
+// (qits-system's TargetCapacity). For RELEASE the figures are MB of release
+// memory, not leases.
 type Capacity struct {
 	SlotType SlotType `json:"slotType"`
 	// Held are the type's GRANTED, RUNNING and ENDING leases.

@@ -100,6 +100,16 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: contracts.OnOperation("stopDesk"), State: "a running desk lease", Call: EndLease},
 			{Trigger: contracts.OnOperation("deleteDesk"), State: "an unused desk work volume", Call: PurgeWorkVolume},
 		}},
+		// qits-3371: a release request holds its volume, leases MB for a build and none for a checkout.
+		{"qits-release-goservice", []Row{
+			{Trigger: contracts.OnEvent("ReleaseRequestOpened"), State: TargetOfferingReleaseMemory, Call: HoldWorkVolume},
+			{Trigger: contracts.OnEvent("ReleaseRequestOpened"), State: HeldReleaseWorkVolume, Call: HoldWorkVolume},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: QueuedReleaseLease, Call: CreateLease},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: GetLease},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: EndLease},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: TargetCapacity},
+			{Trigger: contracts.OnEvent("ReleaseRequestEnded"), State: HeldReleaseWorkVolume, Call: PurgeWorkVolume},
+		}},
 		{"qits-ci-goservice", []Row{
 			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},
 			{Trigger: contracts.OnSchedule("CiLeases.reconcile"), State: "a queued lease", Call: GetLease},

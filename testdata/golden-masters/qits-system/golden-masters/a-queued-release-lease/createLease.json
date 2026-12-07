@@ -1,0 +1,40 @@
+{
+  "id": "00000000-0000-4000-8000-000000000003",
+  "slotType": "RELEASE",
+  "ownerApp": "qits-release",
+  "ownerRef": "rr-1-checkout",
+  "projectId": null,
+  "workKey": "rr-1",
+  "pinTargetId": null,
+  "avoidTargetId": null,
+  "builds": false,
+  "targetId": null,
+  "priority": 0,
+  "state": "QUEUED",
+  "spec": {
+    "env": {
+      "QITS_TOKEN": "<redacted>"
+    },
+    "image": "registry.qits.wohlben.eu/qits/build-images/maven:2026.1",
+    "limits": {
+      "memory": "1g"
+    },
+    "user": "1000"
+  },
+  "specHash": "5b9ab50ee4fc2eac239460068271fc97871d3ed8c6e4cb1f397e47fb8c00c498",
+  "adopt": null,
+  "exitCode": null,
+  "detail": null,
+  "requestedAt": "2026-01-01T00:00:00Z",
+  "grantedAt": null,
+  "startedAt": null,
+  "endedAt": null,
+  "oomKills": null,
+  "oomScope": null,
+  "memoryPeakBytes": null,
+  "oomKilled": null,
+  "resolvers": [],
+  "resolversStale": false,
+  "generation": 0,
+  "releaseMemory": 0
+}

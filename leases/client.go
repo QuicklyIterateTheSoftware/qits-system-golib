@@ -168,6 +168,25 @@ func (c *Client) ReplaceLeaseSpec(ctx context.Context, id string, spec LeaseSpec
 	return l, checkLease(op, status, l)
 }
 
+// HoldWorkVolume holds this service's work volume with no lease (PUT
+// /work-volumes/{workKey}): a release request's volume for its whole life.
+// qits-system places it on a target that offers release memory; every
+// RELEASE lease of that work key then runs there. created is false when the
+// volume was already held. Only a RELEASE tenant may hold one. A volume
+// marked for removal is refused with CodeWorkVolumePurging; no target that
+// offers release memory, with CodeNoReleaseTarget. PurgeWorkVolume removes it.
+func (c *Client) HoldWorkVolume(ctx context.Context, workKey string) (v WorkVolume, created bool, err error) {
+	op := "hold work volume " + workKey
+	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), nil, nil, &v, http.StatusCreated, http.StatusOK)
+	if err != nil {
+		return WorkVolume{}, false, err
+	}
+	if v.WorkKey == "" {
+		return WorkVolume{}, false, &Refused{Op: op, Status: status, Err: errors.New("the answer names no work volume")}
+	}
+	return v, status == http.StatusCreated, nil
+}
+
 // PurgeWorkVolume marks this service's work volume for removal (DELETE
 // /work-volumes/{workKey}); the runner removes it. found is false when
 // qits-system holds no such volume. A volume a live lease uses is refused

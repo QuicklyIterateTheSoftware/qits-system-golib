@@ -36,7 +36,8 @@
     "oomKilled": null,
     "resolvers": [],
     "resolversStale": false,
-    "generation": 0
+    "generation": 0,
+    "releaseMemory": null
   },
   {
     "id": "00000000-0000-4000-8000-000000000004",
@@ -75,6 +76,7 @@
     "oomKilled": null,
     "resolvers": [],
     "resolversStale": false,
-    "generation": 0
+    "generation": 0,
+    "releaseMemory": null
   }
 ]

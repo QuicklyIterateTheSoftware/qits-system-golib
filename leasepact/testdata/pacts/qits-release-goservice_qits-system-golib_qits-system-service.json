@@ -1,0 +1,1064 @@
+{
+  "consumer": {
+    "name": "qits-release-goservice"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "purgeWorkVolume"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "event": "ReleaseRequestEnded",
+            "kind": "event"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseRequestEnded: purgeWorkVolume",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a held release work volume",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/work-volumes/${workKey}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/work-volumes/rr-1"
+      },
+      "response": {
+        "status": 202
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "holdWorkVolume"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "event": "ReleaseRequestOpened",
+            "kind": "event"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseRequestOpened: holdWorkVolume",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a held release work volume",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/work-volumes/${workKey}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/system/api/work-volumes/rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-rr-1-00000000",
+            "workKey": "rr-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.volumeName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.workKey": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "holdWorkVolume"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "event": "ReleaseRequestOpened",
+            "kind": "event"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseRequestOpened: holdWorkVolume",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a target offering release memory",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/work-volumes/${workKey}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "PUT",
+        "path": "/system/api/work-volumes/rr-1"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "volumeName": "qits-system-runner-work-rr-1-00000000",
+            "workKey": "rr-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.volumeName": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.workKey": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "createLease"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "kind": "schedule",
+            "schedule": "ReleaseSteps.run"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseSteps.run: createLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a queued release lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "rr-1-build",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "ownerRef": "rr-1-checkout",
+            "priority": 0,
+            "releaseMemory": 0,
+            "slotType": "RELEASE",
+            "spec": {
+              "env": {
+                "QITS_TOKEN": "qits_tok_lease"
+              },
+              "image": "registry.qits.wohlben.eu/qits/build-images/maven:2026.1",
+              "limits": {
+                "memory": "8g"
+              },
+              "user": "1000"
+            },
+            "workKey": "rr-1"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": null,
+            "exitCode": null,
+            "generation": 0,
+            "id": "00000000-0000-4000-8000-000000000003",
+            "oomKills": null,
+            "oomScope": null,
+            "ownerRef": "rr-1-checkout",
+            "requestedAt": "2026-01-01T00:00:00Z",
+            "resolversStale": false,
+            "state": "QUEUED",
+            "targetId": null
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 201
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "endLease"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "kind": "schedule",
+            "schedule": "ReleaseSteps.run"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseSteps.run: endLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running release lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "rr-1-build",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "DELETE",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": null,
+            "exitCode": null,
+            "generation": 0,
+            "id": "00000000-0000-4000-8000-000000000002",
+            "oomKills": null,
+            "oomScope": null,
+            "ownerRef": "rr-1-build",
+            "requestedAt": "2026-01-01T00:00:00Z",
+            "resolversStale": false,
+            "state": "ENDING",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getLease"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "kind": "schedule",
+            "schedule": "ReleaseSteps.run"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseSteps.run: getLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running release lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "rr-1-build",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "detail": null,
+            "exitCode": null,
+            "generation": 0,
+            "id": "00000000-0000-4000-8000-000000000002",
+            "oomKills": null,
+            "oomScope": null,
+            "ownerRef": "rr-1-build",
+            "requestedAt": "2026-01-01T00:00:00Z",
+            "resolversStale": false,
+            "state": "RUNNING",
+            "targetId": "00000000-0000-4000-8000-000000000001"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.generation": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.requestedAt": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d{1,9})?)?(Z|[+-]\\d{2}:?\\d{2})$"
+                }
+              ]
+            },
+            "$.resolversStale": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.targetId": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "getTargetCapacity"
+          },
+          "qits-trigger": {
+            "app": "qits-release-goservice",
+            "kind": "schedule",
+            "schedule": "ReleaseSteps.run"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "ReleaseSteps.run: getTargetCapacity",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a running release lease",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-qits-release",
+            "leaseId": "00000000-0000-4000-8000-000000000002",
+            "ownerRef": "rr-1-build",
+            "targetId": "00000000-0000-4000-8000-000000000001",
+            "workKey": "rr-1"
+          }
+        }
+      ],
+      "request": {
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-qits-release"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          }
+        },
+        "method": "GET",
+        "path": "/system/api/targets/capacity",
+        "query": {
+          "slotType": [
+            "RELEASE"
+          ]
+        }
+      },
+      "response": {
+        "body": {
+          "content": {
+            "grantable": 4000,
+            "held": 4000,
+            "queued": 0,
+            "slotType": "RELEASE",
+            "targets": [
+              {
+                "detail": null,
+                "grantable": 4000,
+                "held": 4000,
+                "name": "lab"
+              }
+            ]
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.grantable": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.queued": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.slotType": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.targets": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type",
+                  "max": 1,
+                  "min": 1
+                }
+              ]
+            },
+            "$.targets[*].grantable": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.targets[*].held": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "number"
+                }
+              ]
+            },
+            "$.targets[*].name": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "qits-system-service"
+  }
+}

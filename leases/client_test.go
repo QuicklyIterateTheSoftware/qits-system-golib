@@ -147,6 +147,26 @@ func calls(t *testing.T) []apiCall {
 			},
 		},
 		{
+			name: "CreateReleaseLease", method: "POST", path: "/system/api/leases", status: 201,
+			body:   `{"slotType":"RELEASE","ownerRef":"rr-1-build","workKey":"rr-1","priority":0,"spec":{"image":"registry/qits/build-images/maven:1"},"releaseMemory":4000}`,
+			answer: recordedAnswer(t, "a-running-release-lease/getLease.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				l, err := c.CreateLease(ctx, CreateLease{
+					SlotType: SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rr-1",
+					Spec: LeaseSpec{Image: "registry/qits/build-images/maven:1"}, ReleaseMemory: ReleaseMB(4000),
+				})
+				return err == nil && l.ReleaseMemory != nil && *l.ReleaseMemory == 4000, err
+			},
+		},
+		{
+			name: "HoldWorkVolume", method: "PUT", path: "/system/api/work-volumes/rr-1", status: 201,
+			answer: recordedAnswer(t, "a-target-offering-release-memory/holdWorkVolume.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				v, created, err := c.HoldWorkVolume(ctx, "rr-1")
+				return created && v.VolumeName != "" && v.PurgeRequestedAt == nil, err
+			},
+		},
+		{
 			name: "ListTargets", method: "GET", path: "/system/api/targets", status: 200,
 			answer: recordedAnswer(t, "a-declared-target/listTargets.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
@@ -314,6 +334,77 @@ func TestASuccessWithoutTheThingAskedForIsRefused(t *testing.T) {
 		if r, ok := AsRefused(tc.run(t.Context(), c)); !ok || r.Status != tc.status {
 			t.Errorf("%s: err = %v", name, r)
 		}
+	}
+}
+
+// A hold of a volume already held answers 200: not created, the same volume.
+// An answer that names no volume is a refusal.
+func TestAHoldOfAHeldVolumeIsNotCreated(t *testing.T) {
+	c, _ := fake(t, 200, recordedAnswer(t, "a-held-release-work-volume/holdWorkVolume.json"))
+	v, created, err := c.HoldWorkVolume(t.Context(), "rr-1")
+	if err != nil || created || v.WorkKey != "rr-1" || v.TargetID == "" {
+		t.Fatalf("v = %+v, created = %v, err = %v", v, created, err)
+	}
+	for _, body := range []string{``, `{}`} {
+		c, _ := fake(t, 201, body)
+		if r, ok := AsRefused(func() error { _, _, err := c.HoldWorkVolume(t.Context(), "rr-1"); return err }()); !ok || r.Status != 201 {
+			t.Errorf("%q: err = %v", body, r)
+		}
+	}
+	c, _ = fake(t, 409, `{"code":"NO_RELEASE_TARGET","message":"none"}`)
+	if _, _, err := c.HoldWorkVolume(t.Context(), "rr-1"); !HasCode(err, CodeNoReleaseTarget) {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// A RELEASE lease and target decode their release memory in MB; other
+// types leave it nil.
+func TestReleaseMemoryDecodesAsRecorded(t *testing.T) {
+	var l Lease
+	if err := json.Unmarshal([]byte(recordedAnswer(t, "a-running-release-lease/getLease.json")), &l); err != nil {
+		t.Fatal(err)
+	}
+	if l.SlotType != SlotRelease || l.ReleaseMemory == nil || *l.ReleaseMemory != 4000 || l.Spec.Limits.Memory != "4000m" {
+		t.Fatalf("lease = %+v", l)
+	}
+	var checkout Lease
+	if err := json.Unmarshal([]byte(recordedAnswer(t, "a-queued-release-lease/createLease.json")), &checkout); err != nil {
+		t.Fatal(err)
+	}
+	if checkout.ReleaseMemory == nil || *checkout.ReleaseMemory != 0 || checkout.Spec.Limits.Memory != "1g" {
+		t.Fatalf("checkout = %+v", checkout)
+	}
+	var capacity Capacity
+	if err := json.Unmarshal([]byte(recordedAnswer(t, "a-running-release-lease/getTargetCapacity.json")), &capacity); err != nil {
+		t.Fatal(err)
+	}
+	if capacity.SlotType != SlotRelease || capacity.Held != 4000 || capacity.Grantable != 4000 {
+		t.Fatalf("capacity = %+v", capacity)
+	}
+	var targets []Target
+	if err := json.Unmarshal([]byte(recordedAnswer(t, "a-declared-target/listTargets.json")), &targets); err != nil {
+		t.Fatal(err)
+	}
+	if targets[0].ReleaseMemory != nil {
+		t.Fatalf("a target that offers none: %+v", targets[0].ReleaseMemory)
+	}
+	var offered Target
+	if err := json.Unmarshal([]byte(`{"id":"t","releaseMemory":{"total":8000,"used":4000,"free":4000}}`), &offered); err != nil {
+		t.Fatal(err)
+	}
+	if offered.ReleaseMemory == nil || *offered.ReleaseMemory != (ReleaseMemory{8000, 4000, 4000}) {
+		t.Fatalf("target = %+v", offered)
+	}
+	if ReleaseMB(4000) == ReleaseMB(4000) || *ReleaseMB(0) != 0 || 8000*MB != 8000<<20 {
+		t.Fatal("ReleaseMB")
+	}
+}
+
+// A checkout sends releaseMemory 0; any other type leaves it out.
+func TestAReleaseLeaseAlwaysSendsItsMemory(t *testing.T) {
+	raw, _ := json.Marshal(CreateLease{SlotType: SlotRelease, OwnerRef: "rr-1-checkout", WorkKey: "rr-1", Spec: LeaseSpec{Image: "i"}, ReleaseMemory: ReleaseMB(0)})
+	if want := `{"slotType":"RELEASE","ownerRef":"rr-1-checkout","workKey":"rr-1","priority":0,"spec":{"image":"i"},"releaseMemory":0}`; string(raw) != want {
+		t.Errorf("got %s\nwant %s", raw, want)
 	}
 }
 

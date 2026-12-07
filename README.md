@@ -6,7 +6,7 @@ qits-agents and qits-projects (epic qits-3328).
 
 | Package | What it is |
 | --- | --- |
-| `leases` | The client: create, list, read, end, refresh and roll a lease; purge a work volume; list the targets and their capacity. |
+| `leases` | The client: create, list, read, end, refresh and roll a lease; hold and purge a work volume; list the targets and their capacity. |
 | `targetevents` | The events `TargetLeaseChanged` and `TargetLoginChanged`, decoded from an eventstream `Frame`. |
 | `leasepact` | For tests only: the consumer pact with qits-system, built from qits-system's golden masters, and the guard entry. |
 
@@ -80,6 +80,25 @@ eventstream.Listener{
 - **A spec's env holds tokens.** `LeaseSpec.String` prints the keys only. In
   every answer the env values read `<redacted>`.
 
+- **RELEASE is counted in MB, not slots** (qits-3371). A target offers
+  release memory in MB (`Target.ReleaseMemory`). A RELEASE lease sends
+  `ReleaseMemory: leases.ReleaseMB(n)`, the MB it takes; qits-system sets its
+  container's memory limit to `<n>m`. A lease of 0 MB is a checkout or
+  dependency step: it takes none and runs under a small fixed limit (1g).
+  Every RELEASE lease names the release request's work key. The request holds
+  its volume first, with no lease, and purges it when it ends:
+
+  ```go
+  v, created, err := system.HoldWorkVolume(ctx, "rr-1")   // 201 created, 200 already held
+  build, err := system.CreateLease(ctx, leases.CreateLease{
+  	SlotType: leases.SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rr-1",
+  	Spec: spec, ReleaseMemory: leases.ReleaseMB(4000),
+  })
+  _, found, err := system.PurgeWorkVolume(ctx, "rr-1")      // when the request ends
+  ```
+
+  `TargetCapacity(ctx, leases.SlotRelease)` answers MB, not leases.
+
 ## targetevents
 
 The types follow qits-system's records field for field. `EventID` and
@@ -123,8 +142,8 @@ qits-system-service's `golden-masters/` (the parent directory of it). When
 qits-system adds `go` to its `golden-masters.packages`, require
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` and pass its `FS`, as for
 qits-idp and qits-events. `testdata/golden-masters/qits-system` here is a copy
-from qits-system-service at 75048e4 (2026-12-07); `testdata/pacts` in
-`leasepact` holds the pacts the kit makes for the four tenants.
+from qits-system-service at 0f36562 (2026-12-07, qits-3371); `testdata/pacts` in
+`leasepact` holds the pacts the kit makes for the five tenants.
 
 ## Module path
 

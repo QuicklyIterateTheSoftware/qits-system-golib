@@ -36,5 +36,6 @@
   "oomKilled": null,
   "resolvers": [],
   "resolversStale": false,
-  "generation": 0
+  "generation": 0,
+  "releaseMemory": null
 }

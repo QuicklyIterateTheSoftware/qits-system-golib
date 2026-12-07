@@ -42,6 +42,7 @@ const (
 	RefreshLease     Call = "refreshLease"
 	ReplaceLeaseSpec Call = "replaceLeaseSpec"
 	PurgeWorkVolume  Call = "purgeWorkVolume"
+	HoldWorkVolume   Call = "holdWorkVolume"
 	ListTargets      Call = "listTargets"
 	TargetCapacity   Call = "getTargetCapacity"
 )
@@ -55,6 +56,12 @@ const (
 	UnusedWorkspaceWorkVolume = "an unused workspace work volume"
 	DeclaredTarget            = "a declared target"
 	ConnectedTargetWithLeases = "a connected target with leases"
+
+	// The RELEASE tenant's states (qits-3371).
+	QueuedReleaseLease          = "a queued release lease"
+	RunningReleaseLease         = "a running release lease"
+	TargetOfferingReleaseMemory = "a target offering release memory"
+	HeldReleaseWorkVolume       = "a held release work volume"
 )
 
 // Row is one call the service makes through leases.Client.
@@ -90,6 +97,8 @@ func DefaultReads(c Call) []string {
 	case TargetCapacity:
 		return []string{"slotType", "held", "queued", "grantable",
 			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}
+	case HoldWorkVolume:
+		return []string{"workKey", "targetId", "volumeName"}
 	}
 	return []string{}
 }
@@ -215,7 +224,7 @@ func caller(r Row) func(ctx context.Context, base string, op contracts.Operation
 
 var known = map[Call]bool{
 	CreateLease: true, ListLeases: true, GetLease: true, EndLease: true, RefreshLease: true,
-	ReplaceLeaseSpec: true, PurgeWorkVolume: true, ListTargets: true, TargetCapacity: true,
+	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
 }
 
 func optional(c Call) bool { return c == GetLease || c == EndLease || c == PurgeWorkVolume }
@@ -265,6 +274,12 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 	case PurgeWorkVolume:
 		_, found, err := c.PurgeWorkVolume(ctx, op.Params["workKey"])
 		return found, "", err
+	case HoldWorkVolume:
+		v, created, err := c.HoldWorkVolume(ctx, op.Params["workKey"])
+		if err == nil && created != (op.Status == http.StatusCreated) {
+			return false, "", fmt.Errorf("leasepact: %s says created = %t, and qits-system answers %d in '%s'", r.Call, created, op.Status, op.State)
+		}
+		return err == nil && v.WorkKey != "", "", err
 	case ListTargets:
 		_, err := c.ListTargets(ctx)
 		return err == nil, "", err
