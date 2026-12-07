@@ -1,0 +1,255 @@
+package leases
+
+import (
+	"encoding/json"
+	"fmt"
+	"sort"
+	"strings"
+	"time"
+)
+
+// SlotType is the kind of work a lease runs. qits-system admits each
+// application to one type only.
+type SlotType string
+
+// The slot types.
+const (
+	SlotCI        SlotType = "CI"
+	SlotWorkspace SlotType = "WORKSPACE"
+	SlotDesk      SlotType = "DESK"
+	SlotAgent     SlotType = "AGENT"
+)
+
+// LeaseState is a lease's life, as qits-system spells it.
+type LeaseState string
+
+// The lease states. QUEUED waits for a target; GRANTED has one; RUNNING runs
+// its container; EXITED and FAILED stopped by themselves; ENDING was ended
+// and waits for the runner; ENDED is gone for good.
+const (
+	StateQueued  LeaseState = "QUEUED"
+	StateGranted LeaseState = "GRANTED"
+	StateRunning LeaseState = "RUNNING"
+	StateExited  LeaseState = "EXITED"
+	StateFailed  LeaseState = "FAILED"
+	StateEnding  LeaseState = "ENDING"
+	StateEnded   LeaseState = "ENDED"
+)
+
+// Live tells whether the lease still holds its owner ref and work key:
+// every state but ENDED. qits-system refuses a second live lease for them.
+func (s LeaseState) Live() bool { return s != StateEnded }
+
+// CreateLease is the body of the create API (qits-system's
+// CreateLeaseRequest). The owner is never in the body: qits-system takes it
+// from the caller's bearer. Empty fields are left out.
+type CreateLease struct {
+	SlotType SlotType `json:"slotType"`
+	// OwnerRef is the owner's own key for the work: a row id, a run id.
+	OwnerRef string `json:"ownerRef"`
+	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
+	ProjectID string `json:"projectId,omitempty"`
+	// WorkKey names the work volume, kept between leases: ws-<rowId>,
+	// desk-<deskId>, agent-<agentId>. A CI lease has none.
+	WorkKey string `json:"workKey,omitempty"`
+	// Priority: higher first. Always sent, 0 by default.
+	Priority int       `json:"priority"`
+	Spec     LeaseSpec `json:"spec"`
+	// PinTargetID limits placement to this target.
+	PinTargetID string `json:"pinTargetId,omitempty"`
+	// Adopt names a retired runner's container and volume to take over.
+	Adopt *Adopt `json:"adopt,omitempty"`
+	// AvoidTargetID: any other target first, this one only when no other can take it.
+	AvoidTargetID string `json:"avoidTargetId,omitempty"`
+	// Builds says the lease sends image builds to the target's shared
+	// builder. qits-system keeps it on a CI lease only.
+	Builds bool `json:"builds,omitempty"`
+}
+
+// Adopt is a retired runner's work to take over: its container and volume.
+type Adopt struct {
+	Container string `json:"container"`
+	Volume    string `json:"volume"`
+}
+
+// LeaseSpec is what the runner starts: the image, its environment, the user
+// and the limits. The environment carries secrets, so String never prints
+// its values. In an answer every env value reads "<redacted>".
+type LeaseSpec struct {
+	Image  string            `json:"image"`
+	Env    map[string]string `json:"env,omitempty"`
+	User   string            `json:"user,omitempty"`
+	Limits *Limits           `json:"limits,omitempty"`
+}
+
+// String prints the spec without its env values.
+func (s LeaseSpec) String() string {
+	keys := make([]string, 0, len(s.Env))
+	for k := range s.Env {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	limits := "none"
+	if s.Limits != nil {
+		limits = fmt.Sprintf("%+v", *s.Limits)
+	}
+	return fmt.Sprintf("LeaseSpec{image=%s env=%v user=%s limits=%s}", s.Image, keys, s.User, limits)
+}
+
+// Limits are the container's limits. An unset limit is left out.
+type Limits struct {
+	Memory      string `json:"memory,omitempty"`
+	MemorySwap  string `json:"memorySwap,omitempty"`
+	PidsLimit   *int64 `json:"pidsLimit,omitempty"`
+	CPUs        string `json:"cpus,omitempty"`
+	OOMScoreAdj *int   `json:"oomScoreAdj,omitempty"`
+}
+
+// Lease is one lease as qits-system answers it (its Lease schema). Ids are
+// UUID strings; an absent id or text is "".
+type Lease struct {
+	ID            string     `json:"id"`
+	SlotType      SlotType   `json:"slotType"`
+	OwnerApp      string     `json:"ownerApp"`
+	OwnerRef      string     `json:"ownerRef"`
+	ProjectID     string     `json:"projectId"`
+	WorkKey       string     `json:"workKey"`
+	PinTargetID   string     `json:"pinTargetId"`
+	AvoidTargetID string     `json:"avoidTargetId"`
+	Builds        bool       `json:"builds"`
+	TargetID      string     `json:"targetId"`
+	Priority      int        `json:"priority"`
+	State         LeaseState `json:"state"`
+	// Spec is the stored spec with every env value redacted.
+	Spec *LeaseSpec `json:"spec"`
+	// SpecHash is qits-system's sha256 of the unredacted spec.
+	SpecHash    string     `json:"specHash"`
+	Adopt       *Adopt     `json:"adopt"`
+	ExitCode    *int       `json:"exitCode"`
+	Detail      string     `json:"detail"`
+	RequestedAt time.Time  `json:"requestedAt"`
+	GrantedAt   *time.Time `json:"grantedAt"`
+	StartedAt   *time.Time `json:"startedAt"`
+	EndedAt     *time.Time `json:"endedAt"`
+	// OOMKills counts the lease's processes the OOM killer took; nil until a runner reported one.
+	OOMKills *int64 `json:"oomKills"`
+	// OOMScope is LEASE (its own limit) or NODE; "" when nothing was killed.
+	OOMScope        string `json:"oomScope"`
+	MemoryPeakBytes *int64 `json:"memoryPeakBytes"`
+	OOMKilled       *bool  `json:"oomKilled"`
+	// Resolvers are the container's DNS servers; ResolversStale says the
+	// node has one the container lacks, which RefreshLease fixes.
+	Resolvers      []string `json:"resolvers"`
+	ResolversStale bool     `json:"resolversStale"`
+	// Generation counts refreshes; 0 is never refreshed.
+	Generation int64 `json:"generation"`
+}
+
+// ListFilter narrows ListLeases. Empty fields filter nothing. A qits:system
+// caller always sees only its own leases; ENDED ones only when State asks.
+type ListFilter struct {
+	State    LeaseState
+	SlotType SlotType
+	TargetID string
+}
+
+// WorkVolume is the purge API's answer: the volume, marked for removal.
+type WorkVolume struct {
+	OwnerApp         string     `json:"ownerApp"`
+	WorkKey          string     `json:"workKey"`
+	TargetID         string     `json:"targetId"`
+	VolumeName       string     `json:"volumeName"`
+	PurgeRequestedAt *time.Time `json:"purgeRequestedAt"`
+}
+
+// Target is one target as the targets API lists it, narrowed to what the
+// lease owners read.
+type Target struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	// SlotsTotal is the slots placement grants against.
+	SlotsTotal   int        `json:"slotsTotal"`
+	Reservations SlotCounts `json:"reservations"`
+	// Maximums per type; nil is no ceiling.
+	Maximums MaybeSlotCounts `json:"maximums"`
+	// Used are the GRANTED, RUNNING and ENDING leases per type.
+	Used             SlotCounts `json:"used"`
+	Login            *Login     `json:"login"`
+	Connected        bool       `json:"connected"`
+	ConnectedSince   *time.Time `json:"connectedSince"`
+	Quarantined      bool       `json:"quarantined"`
+	QuarantineReason string     `json:"quarantineReason"`
+	QuarantinedAt    *time.Time `json:"quarantinedAt"`
+	RunnerVersion    string     `json:"runnerVersion"`
+	// Hostname and EngineID come from the runner's hello; "" before one.
+	Hostname     string     `json:"hostname"`
+	EngineID     string     `json:"engineId"`
+	Registered   bool       `json:"registered"`
+	RegisteredAt *time.Time `json:"registeredAt"`
+	LastSeenAt   *time.Time `json:"lastSeenAt"`
+	CreatedAt    *time.Time `json:"createdAt"`
+}
+
+// SlotCounts are slots per type.
+type SlotCounts struct {
+	CI        int `json:"ci"`
+	Workspace int `json:"workspace"`
+	Desk      int `json:"desk"`
+	Agent     int `json:"agent"`
+}
+
+// MaybeSlotCounts are slots per type where nil means none set.
+type MaybeSlotCounts struct {
+	CI        *int `json:"ci"`
+	Workspace *int `json:"workspace"`
+	Desk      *int `json:"desk"`
+	Agent     *int `json:"agent"`
+}
+
+// Login is a target's sign-in per harness: PRESENT, ABSENT or UNKNOWN, and
+// when the runner last checked.
+type Login struct {
+	Claude    string     `json:"claude"`
+	Kimi      string     `json:"kimi"`
+	CheckedAt *time.Time `json:"checkedAt"`
+}
+
+// Capacity is how many more leases of one type the targets can grant now
+// (qits-system's TargetCapacity).
+type Capacity struct {
+	SlotType SlotType `json:"slotType"`
+	// Held are the type's GRANTED, RUNNING and ENDING leases.
+	Held int `json:"held"`
+	// Queued are its QUEUED leases.
+	Queued int `json:"queued"`
+	// Grantable is the sum of Targets[].Grantable.
+	Grantable int              `json:"grantable"`
+	Targets   []TargetCapacity `json:"targets"`
+}
+
+// TargetCapacity is one target's part of Capacity.
+type TargetCapacity struct {
+	ID        string `json:"id"`
+	Name      string `json:"name"`
+	Held      int    `json:"held"`
+	Grantable int    `json:"grantable"`
+	// Detail says why the target grants no more; "" when it does.
+	Detail string `json:"detail"`
+}
+
+// errorBody is qits-system's refusal: {"code": …, "message": …}.
+type errorBody struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+// readRefusal reads an error body, leniently: a body that is no error body
+// gives empty fields.
+func readRefusal(raw []byte) errorBody {
+	var b errorBody
+	if len(strings.TrimSpace(string(raw))) == 0 || json.Unmarshal(raw, &b) != nil {
+		return errorBody{}
+	}
+	return b
+}

@@ -1,0 +1,296 @@
+// Package leasepact is the pact kit for the leases client: a service that
+// calls qits-system through leases builds its consumer pact here, from
+// qits-system's golden masters, in its contracts test.
+//
+// Each Row names a provider state qits-system recorded and the API called in
+// it. The kit makes the real call through leases.Client against a pact mock
+// server, with the recorded request (path, query, body, bearer), and binds
+// only the answer fields the service reads.
+//
+// For tests only: it links pact-go (CGO) through qits-integrations-golib's
+// contracts package. Never import it from code a binary links.
+package leasepact
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"testing"
+
+	"qits.wohlben.eu/qits-integrations-golib/contracts"
+	"qits.wohlben.eu/qits-system-golib/leases"
+)
+
+// Provider is qits-system as a pact names it.
+const Provider = "qits-system-service"
+
+// Module is this library's repository, as the pact's qits-via names it.
+const Module = "qits-system-golib"
+
+// Call is a qits-system API the leases client calls, by its operationId.
+type Call string
+
+// The calls, one per leases.Client method.
+const (
+	CreateLease      Call = "createLease"
+	ListLeases       Call = "listLeases"
+	GetLease         Call = "getLease"
+	EndLease         Call = "endLease"
+	RefreshLease     Call = "refreshLease"
+	ReplaceLeaseSpec Call = "replaceLeaseSpec"
+	PurgeWorkVolume  Call = "purgeWorkVolume"
+	ListTargets      Call = "listTargets"
+	TargetCapacity   Call = "getTargetCapacity"
+)
+
+// The provider states qits-system records for the WORKSPACE tenant, and the
+// target states every tenant reads. The other tenants' states are named the
+// same way: "a queued agent lease", "a running desk lease", "no target" (CI).
+const (
+	QueuedWorkspaceLease      = "a queued workspace lease"
+	RunningWorkspaceLease     = "a running workspace lease"
+	UnusedWorkspaceWorkVolume = "an unused workspace work volume"
+	DeclaredTarget            = "a declared target"
+	ConnectedTargetWithLeases = "a connected target with leases"
+)
+
+// Row is one call the service makes through leases.Client.
+type Row struct {
+	// Trigger is what makes the call in the service: an operation, a
+	// schedule, an event.
+	Trigger contracts.Trigger
+	// State is the qits-system provider state the call is made in.
+	State string
+	Call  Call
+	// Variant tells two rows of one trigger and call apart.
+	Variant string
+	// Reason is the ?reason= an EndLease sends. "" sends the recorded one, if any.
+	Reason string
+	// Reads are the answer's body paths the service reads ("id",
+	// "login.claude"; a list's elements "$[*].id"). nil takes DefaultReads;
+	// an empty list binds the status only.
+	Reads []string
+}
+
+// DefaultReads are the answer paths a row binds when it names none: what the
+// Java lease owners read.
+func DefaultReads(c Call) []string {
+	lease := []string{"id", "ownerRef", "state", "targetId", "exitCode", "detail", "requestedAt",
+		"oomKills", "oomScope", "resolversStale", "generation"}
+	switch c {
+	case CreateLease, GetLease, EndLease, RefreshLease, ReplaceLeaseSpec:
+		return lease
+	case ListLeases:
+		return each(lease)
+	case ListTargets:
+		return each([]string{"id", "name", "hostname", "engineId", "login.claude", "login.kimi", "login.checkedAt"})
+	case TargetCapacity:
+		return []string{"slotType", "held", "queued", "grantable",
+			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}
+	}
+	return []string{}
+}
+
+func each(paths []string) []string {
+	out := make([]string, len(paths))
+	for i, p := range paths {
+		out[i] = "$[*]." + p
+	}
+	return out
+}
+
+// Pact is the service's consumer pact with qits-system: rows, built from
+// qits-system's golden masters (masters holds golden-masters/index.json and
+// the files it names; os.DirFS of a copy works, as does a golden-masters
+// module's FS). Run it with ConsumerPact.Run, and pass it to contracts.Guard.
+// The consumer is the repository the test runs in; the pact's qits-via is
+// the version of this library its go.mod requires.
+func Pact(t *testing.T, masters fs.FS, rows ...Row) contracts.ConsumerPact {
+	t.Helper()
+	g := contracts.MustReadGoldenMasters(t, masters, Provider)
+	golden, err := goldenRows(g, rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := contracts.ReadDeclaration(contracts.RepositoryRoot("."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return g.Pact(t, d.Repository, contracts.ViaModule(t, Module), golden...)
+}
+
+// Library is the guard entry for the leases client, for contracts.Guard:
+// append it to contracts.Libraries in the contracts test, naming the calls
+// the service makes. Guard then fails when the code uses leases.New and no
+// pact holds one of them.
+func Library(calls ...Call) contracts.Library {
+	ops := make([]string, len(calls))
+	for i, c := range calls {
+		ops[i] = string(c)
+	}
+	return contracts.Library{
+		Name: "leases.New", Import: Module + "/leases", Idents: []string{"New"},
+		Provider: Provider, Operations: ops,
+	}
+}
+
+func goldenRows(g *contracts.GoldenMasters, rows []Row) ([]contracts.GoldenRow, error) {
+	if len(rows) == 0 {
+		return nil, errors.New("leasepact: a pact needs rows")
+	}
+	out := make([]contracts.GoldenRow, 0, len(rows))
+	for _, r := range rows {
+		if !known[r.Call] {
+			return nil, fmt.Errorf("leasepact: %q is no call of the leases client", r.Call)
+		}
+		if r.Trigger.Kind == "" {
+			return nil, fmt.Errorf("leasepact: the %s row in '%s' has no trigger", r.Call, r.State)
+		}
+		op, err := g.Operation(r.State, string(r.Call))
+		if err != nil {
+			return nil, err
+		}
+		if r.Reason != "" && r.Call != EndLease {
+			return nil, fmt.Errorf("leasepact: the %s row in '%s' sends a reason; only %s does", r.Call, r.State, EndLease)
+		}
+		reads := r.Reads
+		if reads == nil {
+			reads = DefaultReads(r.Call)
+		}
+		row := contracts.GoldenRow{
+			Trigger: r.Trigger, State: r.State, OperationID: string(r.Call), Variant: r.Variant,
+			Consumes: reads,
+			Call:     caller(r),
+		}
+		if _, ok := op.Params["authorization"]; ok {
+			row.RequestHeaders = map[string]string{"Authorization": "{authorization}"}
+		}
+		if r.Reason != "" {
+			row.Query = map[string]string{"reason": leases.CutReason(r.Reason)}
+		}
+		out = append(out, row)
+	}
+	return out, nil
+}
+
+// caller makes r's call through leases.Client and checks it against the
+// recorded status: a success where qits-system answers one, found = false on
+// a recorded 404 of a read, an end or a purge, a refusal otherwise.
+func caller(r Row) func(ctx context.Context, base string, op contracts.Operation) error {
+	return func(ctx context.Context, base string, op contracts.Operation) error {
+		c, err := leases.New(leases.Options{URL: base, Client: &http.Client{Transport: bearer(op.Params["authorization"])}})
+		if err != nil {
+			return err
+		}
+		found, id, err := call(ctx, c, r, op)
+		switch {
+		case op.Status == http.StatusNotFound && optional(r.Call):
+			if err != nil {
+				return err
+			}
+			if found {
+				return fmt.Errorf("leasepact: %s found something, and qits-system answers 404 in '%s'", r.Call, op.State)
+			}
+			return nil
+		case op.Status >= 300:
+			refused, ok := leases.AsRefused(err)
+			if !ok || refused.Status != op.Status {
+				return fmt.Errorf("leasepact: %s answered %v, and qits-system answers %d in '%s'", r.Call, err, op.Status, op.State)
+			}
+			return nil
+		case err != nil:
+			return err
+		case !found:
+			return fmt.Errorf("leasepact: %s found nothing, and qits-system answers %d in '%s'", r.Call, op.Status, op.State)
+		}
+		if want, ok := op.Params["leaseId"]; ok && id != "" && id != want && r.Call != CreateLease {
+			return fmt.Errorf("leasepact: %s answered lease %s, not %s", r.Call, id, want)
+		}
+		return nil
+	}
+}
+
+var known = map[Call]bool{
+	CreateLease: true, ListLeases: true, GetLease: true, EndLease: true, RefreshLease: true,
+	ReplaceLeaseSpec: true, PurgeWorkVolume: true, ListTargets: true, TargetCapacity: true,
+}
+
+func optional(c Call) bool { return c == GetLease || c == EndLease || c == PurgeWorkVolume }
+
+// call makes the call with the recording's inputs. It returns whether the
+// answer held what was asked for, and the lease id it named.
+func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) (bool, string, error) {
+	leaseID := op.Params["leaseId"]
+	switch r.Call {
+	case CreateLease:
+		var req leases.CreateLease
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded create in '%s' is no CreateLease: %w", op.State, err)
+		}
+		l, err := c.CreateLease(ctx, req)
+		return err == nil, l.ID, err
+	case ListLeases:
+		f := leases.ListFilter{
+			State:    leases.LeaseState(first(op, "state")),
+			SlotType: leases.SlotType(first(op, "slotType")),
+			TargetID: first(op, "targetId"),
+		}
+		_, err := c.ListLeases(ctx, f)
+		return err == nil, "", err
+	case GetLease:
+		l, found, err := c.GetLease(ctx, leaseID)
+		return found, l.ID, err
+	case EndLease:
+		reason := r.Reason
+		if reason == "" {
+			reason = first(op, "reason")
+		}
+		l, found, err := c.EndLease(ctx, leaseID, reason)
+		return found, l.ID, err
+	case RefreshLease:
+		l, err := c.RefreshLease(ctx, leaseID)
+		return err == nil, l.ID, err
+	case ReplaceLeaseSpec:
+		var req struct {
+			Spec leases.LeaseSpec `json:"spec"`
+		}
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded spec in '%s' is no LeaseSpec: %w", op.State, err)
+		}
+		l, err := c.ReplaceLeaseSpec(ctx, leaseID, req.Spec)
+		return err == nil, l.ID, err
+	case PurgeWorkVolume:
+		_, found, err := c.PurgeWorkVolume(ctx, op.Params["workKey"])
+		return found, "", err
+	case ListTargets:
+		_, err := c.ListTargets(ctx)
+		return err == nil, "", err
+	case TargetCapacity:
+		_, err := c.TargetCapacity(ctx, leases.SlotType(first(op, "slotType")))
+		return err == nil, "", err
+	}
+	return false, "", fmt.Errorf("leasepact: no call %q", r.Call)
+}
+
+// first is the recorded query value of name, its {param} the state's example.
+func first(op contracts.Operation, name string) string {
+	if v := op.Query[name]; len(v) > 0 {
+		return op.Example(v[0])
+	}
+	return ""
+}
+
+// bearer sends the recorded authorization as it is. The mock server is no
+// platform host, so the httpx client would send no bearer there.
+type bearer string
+
+func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
+	if b != "" {
+		r = r.Clone(r.Context())
+		r.Header.Set("Authorization", string(b))
+	}
+	return http.DefaultTransport.RoundTrip(r)
+}

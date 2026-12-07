@@ -1,0 +1,333 @@
+package leasepact
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"qits.wohlben.eu/qits-integrations-golib/contracts"
+)
+
+// masters is qits-system's golden masters, as copied into testdata.
+func masters(t *testing.T) (string, *contracts.GoldenMasters) {
+	t.Helper()
+	dir, err := filepath.Abs("../testdata/golden-masters/qits-system")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dir, contracts.MustReadGoldenMasters(t, os.DirFS(dir), Provider)
+}
+
+// consumerRepo makes a consumer's repository in a temporary directory and
+// moves into it: a go.mod that requires this library, a release.yml that
+// declares the pact with qits-system, and a main.go that uses leases.New.
+func consumerRepo(t *testing.T, name string) string {
+	t.Helper()
+	root := t.TempDir()
+	files := map[string]string{
+		".git/HEAD":                "ref: refs/heads/main\n",
+		"go.mod":                   "module example.com/" + name + "\n\ngo 1.27.0\n\nrequire example.com/" + Module + " v0.20261207.120000\n",
+		".config/qits/release.yml": "archetype: go-service\ncontracts:\n  pacts:\n    " + Provider + ": { packages: [maven] }\n",
+		"main.go":                  "package main\n\nimport \"example.com/" + Module + "/leases\"\n\nfunc main() { _, _ = leases.New(leases.Options{}) }\n",
+	}
+	for path, content := range files {
+		full := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Chdir(root)
+	return root
+}
+
+var (
+	start     = contracts.OnOperation("ensureWorkspaceContainer")
+	stop      = contracts.OnOperation("stopWorkspaceContainer")
+	remove    = contracts.OnOperation("deleteWorkspaceContainer")
+	reconcile = contracts.OnSchedule("TargetLeaseEvents.reconcile")
+	sweep     = contracts.OnSchedule("StaleResolverSweep.sweep")
+	logins    = contracts.OnSchedule("TargetLoginEvents.reconcile")
+	create    = contracts.OnOperation("createWorkspace")
+	roll      = contracts.OnSchedule("AgentSpecRoll.roll")
+)
+
+// The four tenants' pacts: every call of the leases client, in the states
+// qits-system records for each, made through the real client against a pact
+// mock server. The pacts the kit writes are committed in testdata/pacts;
+// QITS_GOLDEN_UPDATE=true rewrites them.
+func TestTheTenantsPacts(t *testing.T) {
+	tenants := []struct {
+		consumer string
+		rows     []Row
+	}{
+		{"qits-workspaces-goservice", []Row{
+			{Trigger: start, State: QueuedWorkspaceLease, Call: CreateLease},
+			{Trigger: start, State: QueuedWorkspaceLease, Call: GetLease},
+			{Trigger: start, State: DeclaredTarget, Call: ListTargets, Reads: []string{"$[*].id", "$[*].name", "$[*].hostname", "$[*].engineId"}},
+			{Trigger: reconcile, State: QueuedWorkspaceLease, Call: ListLeases},
+			{Trigger: reconcile, State: RunningWorkspaceLease, Call: GetLease},
+			{Trigger: reconcile, State: RunningWorkspaceLease, Call: ListLeases},
+			{Trigger: stop, State: QueuedWorkspaceLease, Call: EndLease, Reason: "stop-container by alice"},
+			{Trigger: stop, State: RunningWorkspaceLease, Call: EndLease, Reason: "stop-container by alice"},
+			{Trigger: sweep, State: RunningWorkspaceLease, Call: ListLeases},
+			{Trigger: sweep, State: RunningWorkspaceLease, Call: RefreshLease},
+			{Trigger: remove, State: UnusedWorkspaceWorkVolume, Call: PurgeWorkVolume},
+			{Trigger: logins, State: DeclaredTarget, Call: ListTargets},
+			{Trigger: create, State: ConnectedTargetWithLeases, Call: TargetCapacity},
+		}},
+		{"qits-agents-goservice", []Row{
+			{Trigger: contracts.OnOperation("startAgent"), State: "a queued agent lease", Call: CreateLease},
+			{Trigger: contracts.OnOperation("startAgent"), State: "a running agent lease", Call: GetLease},
+			{Trigger: contracts.OnSchedule("AgentLeaseSweep.sweep"), State: "a queued agent lease", Call: ListLeases},
+			{Trigger: roll, State: "a running agent lease", Call: ReplaceLeaseSpec},
+			{Trigger: roll, State: "a running agent lease", Call: RefreshLease},
+			{Trigger: contracts.OnOperation("stopAgent"), State: "a queued agent lease", Call: EndLease},
+		}},
+		{"qits-projects-goservice", []Row{
+			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: CreateLease},
+			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: GetLease},
+			{Trigger: contracts.OnSchedule("TargetLeaseEvents.reconcile"), State: "a running desk lease", Call: ListLeases},
+			{Trigger: contracts.OnOperation("rollDesk"), State: "a queued desk lease", Call: ReplaceLeaseSpec},
+			{Trigger: contracts.OnOperation("stopDesk"), State: "a running desk lease", Call: EndLease},
+			{Trigger: contracts.OnOperation("deleteDesk"), State: "an unused desk work volume", Call: PurgeWorkVolume},
+		}},
+		{"qits-ci-goservice", []Row{
+			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},
+			{Trigger: contracts.OnSchedule("CiLeases.reconcile"), State: "a queued lease", Call: GetLease},
+			{Trigger: contracts.OnSchedule("CiLeases.reconcile"), State: "a queued lease", Call: ListLeases},
+			{Trigger: contracts.OnOperation("rollRun"), State: "a queued lease", Call: ReplaceLeaseSpec},
+			// The recorded ?reason=never-dialled-back, sent as recorded.
+			{Trigger: contracts.OnSchedule("CiLeases.neverDialledBack"), State: "a running CI lease", Call: EndLease},
+		}},
+	}
+	dir, _ := masters(t)
+	expected, err := filepath.Abs("testdata/pacts")
+	if err != nil {
+		t.Fatal(err)
+	}
+	update := contracts.Updating()
+	for _, tenant := range tenants {
+		t.Run(tenant.consumer, func(t *testing.T) {
+			root := consumerRepo(t, tenant.consumer)
+			p := Pact(t, os.DirFS(dir), tenant.rows...)
+			if p.Consumer != tenant.consumer || p.Provider != Provider || p.Via == nil ||
+				p.Via.Repository != Module || p.Via.Version != "v0.20261207.120000" {
+				t.Fatalf("pact = %+v, via %+v", p, p.Via)
+			}
+			committed := filepath.Join(expected, p.File())
+			if !update {
+				raw, err := os.ReadFile(committed)
+				if err != nil {
+					t.Fatalf("%s is not committed: run with %s=true and review it", committed, contracts.UpdateEnv)
+				}
+				writeFile(t, filepath.Join(root, contracts.PactsDir, p.File()), raw)
+			}
+			p.Run(t)
+			if t.Failed() {
+				return
+			}
+			if update {
+				raw, err := os.ReadFile(filepath.Join(root, contracts.PactsDir, p.File()))
+				if err != nil {
+					t.Fatal(err)
+				}
+				writeFile(t, committed, raw)
+			}
+
+			calls := map[Call]bool{}
+			for _, r := range tenant.rows {
+				calls[r.Call] = true
+			}
+			var named []Call
+			for c := range calls {
+				named = append(named, c)
+			}
+			saved := contracts.Libraries
+			t.Cleanup(func() { contracts.Libraries = saved })
+			contracts.Libraries = append(append([]contracts.Library(nil), saved...), Library(named...))
+			contracts.Guard(t, contracts.GuardOptions{Pacts: []contracts.ConsumerPact{p}})
+		})
+	}
+}
+
+func writeFile(t *testing.T, path string, raw []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The workspaces pact binds what the owner reads, and sends the recorded
+// request through the client's own types.
+func TestTheWorkspacesPactSendsTheRecordedRequest(t *testing.T) {
+	raw, err := os.ReadFile("testdata/pacts/qits-workspaces-goservice_qits-system-golib_qits-system-service.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pact struct {
+		Interactions []struct {
+			Description string `json:"description"`
+			Request     struct {
+				Method  string              `json:"method"`
+				Path    any                 `json:"path"`
+				Query   map[string][]string `json:"query"`
+				Headers map[string]any      `json:"headers"`
+				Body    struct {
+					Content map[string]any `json:"content"`
+				} `json:"body"`
+			} `json:"request"`
+		} `json:"interactions"`
+	}
+	if err := json.Unmarshal(raw, &pact); err != nil {
+		t.Fatal(err)
+	}
+	if len(pact.Interactions) != 13 {
+		t.Fatalf("%d interactions", len(pact.Interactions))
+	}
+	for _, i := range pact.Interactions {
+		switch i.Description {
+		case "ensureWorkspaceContainer: createLease":
+			b := i.Request.Body.Content
+			if i.Request.Method != "POST" || b["slotType"] != "WORKSPACE" || b["workKey"] != "ws-18" || b["spec"] == nil {
+				t.Errorf("create = %+v", i.Request)
+			}
+			if _, ok := i.Request.Headers["Authorization"]; !ok {
+				t.Error("the create sends no bearer")
+			}
+		case "stopWorkspaceContainer: endLease":
+			if q := i.Request.Query["reason"]; len(q) != 1 || q[0] != "stop-container by alice" {
+				t.Errorf("end query = %v", i.Request.Query)
+			}
+		case "TargetLoginEvents.reconcile: listTargets":
+			if _, ok := i.Request.Headers["Authorization"]; ok {
+				t.Error("qits-system recorded no bearer for the target list, and the pact sends one")
+			}
+		}
+	}
+}
+
+// A row that cannot be built says why.
+func TestARowThatCannotBeBuiltSaysWhy(t *testing.T) {
+	_, g := masters(t)
+	for name, tc := range map[string]struct {
+		rows []Row
+		want string
+	}{
+		"no rows":           {nil, "needs rows"},
+		"no such call":      {[]Row{{Trigger: start, State: QueuedWorkspaceLease, Call: "leaseLogs"}}, "no call of the leases client"},
+		"no trigger":        {[]Row{{State: QueuedWorkspaceLease, Call: GetLease}}, "has no trigger"},
+		"a state not there": {[]Row{{Trigger: start, State: "no such state", Call: GetLease}}, "needs provider state 'no such state'"},
+		"a call not there":  {[]Row{{Trigger: start, State: DeclaredTarget, Call: GetLease}}, "records the state without the operation"},
+		"a reason on a get": {[]Row{{Trigger: start, State: QueuedWorkspaceLease, Call: GetLease, Reason: "x"}}, "only endLease does"},
+	} {
+		if _, err := goldenRows(g, tc.rows); err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: err = %v", name, err)
+		}
+	}
+	rows, err := goldenRows(g, []Row{
+		{Trigger: start, State: DeclaredTarget, Call: ListTargets},
+		{Trigger: stop, State: QueuedWorkspaceLease, Call: EndLease, Reason: strings.Repeat("r", 600), Reads: []string{}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rows[0].RequestHeaders != nil || len(rows[0].Consumes) != len(DefaultReads(ListTargets)) {
+		t.Errorf("targets row = %+v", rows[0])
+	}
+	if rows[1].RequestHeaders["Authorization"] != "{authorization}" || len(rows[1].Query["reason"]) != 500 || len(rows[1].Consumes) != 0 {
+		t.Errorf("end row = %+v", rows[1])
+	}
+}
+
+func TestDefaultReads(t *testing.T) {
+	for _, c := range []Call{CreateLease, GetLease, EndLease, RefreshLease, ReplaceLeaseSpec} {
+		if r := DefaultReads(c); len(r) == 0 || r[0] != "id" {
+			t.Errorf("%s reads %v", c, r)
+		}
+	}
+	if r := DefaultReads(ListLeases); r[0] != "$[*].id" {
+		t.Errorf("list reads %v", r)
+	}
+	if r := DefaultReads(PurgeWorkVolume); r == nil || len(r) != 0 {
+		t.Errorf("purge reads %v", r)
+	}
+}
+
+func TestLibrary(t *testing.T) {
+	l := Library(CreateLease, EndLease)
+	if l.Name != "leases.New" || l.Import != "qits-system-golib/leases" || l.Provider != Provider ||
+		strings.Join(l.Operations, ",") != "createLease,endLease" || l.Exempt != "" {
+		t.Fatalf("library = %+v", l)
+	}
+}
+
+// The probe holds the client's outcome to the recorded status.
+func TestTheProbeHoldsTheOutcomeToTheRecordedStatus(t *testing.T) {
+	lease := `{"id":"00000000-0000-4000-8000-000000000002","state":"RUNNING"}`
+	other := `{"id":"00000000-0000-4000-8000-00000000000f","state":"RUNNING"}`
+	params := map[string]string{"leaseId": "00000000-0000-4000-8000-000000000002", "workKey": "ws-17", "authorization": "Bearer t"}
+	for name, tc := range map[string]struct {
+		call     Call
+		recorded int
+		status   int
+		body     string
+		ok       bool
+	}{
+		"a read found":                   {GetLease, 200, 200, lease, true},
+		"a read of another lease":        {GetLease, 200, 200, other, false},
+		"a recorded 404, not found":      {GetLease, 404, 404, ``, true},
+		"a recorded 404, found":          {GetLease, 404, 200, lease, false},
+		"a recorded 404, refused":        {EndLease, 404, 500, ``, false},
+		"a purge not found where found":  {PurgeWorkVolume, 202, 404, ``, false},
+		"a recorded 409, refused":        {RefreshLease, 409, 409, `{"code":"LEASE_NOT_RUNNING"}`, true},
+		"a recorded 409, another status": {RefreshLease, 409, 400, ``, false},
+		"a recorded 409, passed":         {RefreshLease, 409, 200, lease, false},
+		"a recorded 404 of a refresh":    {RefreshLease, 404, 404, ``, true},
+		"a success refused":              {ListTargets, 200, 503, ``, false},
+		"a success":                      {ListTargets, 200, 200, `[]`, true},
+		"a capacity":                     {TargetCapacity, 200, 200, `{"grantable":1}`, true},
+	} {
+		var auth string
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			auth = r.Header.Get("Authorization")
+			_, _ = io.Copy(io.Discard, r.Body)
+			w.WriteHeader(tc.status)
+			_, _ = io.WriteString(w, tc.body)
+		}))
+		op := contracts.Operation{State: "s", Params: params, OperationID: string(tc.call), Status: tc.recorded, Query: map[string][]string{}}
+		err := caller(Row{Call: tc.call})(context.Background(), srv.URL, op)
+		srv.Close()
+		if (err == nil) != tc.ok {
+			t.Errorf("%s: err = %v", name, err)
+		}
+		if auth != "Bearer t" {
+			t.Errorf("%s: Authorization = %q", name, auth)
+		}
+	}
+	bad := contracts.Operation{State: "s", Params: params, Status: 201, Body: json.RawMessage(`[1]`)}
+	if err := caller(Row{Call: CreateLease})(context.Background(), "http://127.0.0.1:1", bad); err == nil || !strings.Contains(err.Error(), "no CreateLease") {
+		t.Errorf("a bad recorded create: %v", err)
+	}
+	bad.Status = 200
+	if err := caller(Row{Call: ReplaceLeaseSpec})(context.Background(), "http://127.0.0.1:1", bad); err == nil || !strings.Contains(err.Error(), "no LeaseSpec") {
+		t.Errorf("a bad recorded spec: %v", err)
+	}
+	if err := caller(Row{Call: "leaseLogs"})(context.Background(), "http://127.0.0.1:1", bad); err == nil {
+		t.Error("an unknown call passed")
+	}
+	if err := caller(Row{Call: GetLease})(context.Background(), "not a url", bad); err == nil {
+		t.Error("a bad mock address passed")
+	}
+}

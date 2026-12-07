@@ -1,0 +1,96 @@
+package targetevents
+
+import (
+	"reflect"
+	"strings"
+	"testing"
+	"time"
+
+	eventstream "qits.wohlben.eu/qits-eventstream-golib"
+)
+
+var at = time.Date(2026, 12, 7, 12, 0, 0, 0, time.UTC)
+
+func frame(name, payload string) eventstream.Frame {
+	return eventstream.Frame{ID: "01a25071-0000-7000-8000-000000000001", Name: name, OccurredAt: at, Payload: payload}
+}
+
+// The payload keys, as qits-system's canonical JSON writes them: sorted,
+// nulls left out, eventId and occurredAt in the frame.
+func TestALeaseChangeDecodesFieldForField(t *testing.T) {
+	full := `{"detail":"pulling","exitCode":137,"leaseId":"00000000-0000-4000-8000-000000000002","oomKills":2,` +
+		`"oomScope":"LEASE","ownerApp":"qits-workspaces","ownerRef":"17","projectId":"qits","slotType":"WORKSPACE",` +
+		`"state":"EXITED","targetId":"00000000-0000-4000-8000-000000000001","targetName":"lab"}`
+	code, kills := 137, int64(2)
+	want := TargetLeaseChanged{
+		EventID: "01a25071-0000-7000-8000-000000000001", LeaseID: "00000000-0000-4000-8000-000000000002",
+		OwnerApp: "qits-workspaces", OwnerRef: "17", SlotType: "WORKSPACE", TargetID: "00000000-0000-4000-8000-000000000001",
+		State: "EXITED", ExitCode: &code, Detail: "pulling", OOMKills: &kills, OOMScope: "LEASE", OccurredAt: at,
+		ProjectID: "qits", TargetName: "lab",
+	}
+	got, err := LeaseChanged(frame(NameTargetLeaseChanged, full))
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("got %+v (%v)\nwant %+v", got, err, want)
+	}
+
+	// A queued lease, or a publisher older than projectId and targetName: the
+	// absent fields are empty, never a failure.
+	older := `{"leaseId":"l","ownerApp":"qits-ci","ownerRef":"run-1","slotType":"CI","state":"QUEUED","detail":"no target"}`
+	got, err = LeaseChanged(frame(NameTargetLeaseChanged, older))
+	if err != nil || got.TargetID != "" || got.ExitCode != nil || got.OOMKills != nil || got.ProjectID != "" || got.TargetName != "" || got.State != "QUEUED" {
+		t.Fatalf("got %+v (%v)", got, err)
+	}
+}
+
+func TestALoginChangeDecodesFieldForField(t *testing.T) {
+	payload := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","targetId":"t-1","targetName":"lab"}`
+	want := TargetLoginChanged{
+		EventID: "01a25071-0000-7000-8000-000000000001", TargetID: "t-1", TargetName: "lab",
+		Claude: "PRESENT", Kimi: "UNKNOWN", CheckedAt: "2026-12-07T11:59:58Z", OccurredAt: at,
+	}
+	got, err := LoginChanged(frame(NameTargetLoginChanged, payload))
+	if err != nil || got != want {
+		t.Fatalf("got %+v (%v)\nwant %+v", got, err, want)
+	}
+}
+
+// The Go fields are qits-system's record components, in order, eventId and
+// occurredAt included.
+func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
+	for typ, want := range map[reflect.Type]string{
+		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName",
+		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi checkedAt occurredAt",
+	} {
+		var names []string
+		for i := range typ.NumField() {
+			f := typ.Field(i)
+			name := strings.Split(f.Tag.Get("json"), ",")[0]
+			if name == "-" {
+				name = strings.ToLower(f.Name[:1]) + f.Name[1:]
+				name = strings.Replace(name, "eventID", "eventId", 1)
+			}
+			names = append(names, name)
+		}
+		if got := strings.Join(names, " "); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", typ.Name(), got, want)
+		}
+	}
+}
+
+func TestAnotherFrameOrABadPayloadIsRefused(t *testing.T) {
+	if _, err := LeaseChanged(frame(NameTargetLoginChanged, `{}`)); err == nil || !strings.Contains(err.Error(), "not a TargetLeaseChanged") {
+		t.Errorf("err = %v", err)
+	}
+	if _, err := LoginChanged(frame(NameTargetLeaseChanged, `{}`)); err == nil {
+		t.Error("a lease change decoded as a login change")
+	}
+	if _, err := LeaseChanged(frame(NameTargetLeaseChanged, `{"exitCode":"x"}`)); err == nil {
+		t.Error("a bad payload decoded")
+	}
+	if _, err := LoginChanged(frame(NameTargetLoginChanged, `[`)); err == nil {
+		t.Error("a bad payload decoded")
+	}
+	if got, err := LoginChanged(frame(NameTargetLoginChanged, ``)); err != nil || got.TargetID != "" {
+		t.Errorf("an empty payload: %+v (%v)", got, err)
+	}
+}
