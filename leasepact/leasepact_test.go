@@ -341,3 +341,30 @@ func TestTheProbeHoldsTheOutcomeToTheRecordedStatus(t *testing.T) {
 		t.Error("a bad mock address passed")
 	}
 }
+
+// A row that sends its own reason does not hold qits-system to the recorded
+// detail: qits-system answers the sent reason there.
+func TestARowWithAReasonDoesNotBindTheDetail(t *testing.T) {
+	_, g := masters(t)
+	rows, err := goldenRows(g, []Row{
+		{Trigger: stop, State: RunningWorkspaceLease, Call: EndLease, Reason: "stop-container by alice"},
+		{Trigger: stop, State: RunningWorkspaceLease, Call: EndLease},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	has := func(list []string, v string) bool {
+		for _, x := range list {
+			if x == v {
+				return true
+			}
+		}
+		return false
+	}
+	if has(rows[0].Consumes, "detail") {
+		t.Errorf("the row with a reason binds detail: %v", rows[0].Consumes)
+	}
+	if !has(rows[0].Consumes, "state") || !has(rows[1].Consumes, "detail") {
+		t.Errorf("reads: with a reason %v, without %v", rows[0].Consumes, rows[1].Consumes)
+	}
+}

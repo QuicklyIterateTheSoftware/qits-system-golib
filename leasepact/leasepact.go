@@ -168,6 +168,11 @@ func goldenRows(g *contracts.GoldenMasters, rows []Row) ([]contracts.GoldenRow, 
 		reads := r.Reads
 		if reads == nil {
 			reads = DefaultReads(r.Call)
+			if r.Reason != "" {
+				// qits-system answers the sent reason as the lease's detail, so
+				// the recorded detail does not hold for this row.
+				reads = without(reads, "detail")
+			}
 		}
 		row := contracts.GoldenRow{
 			Trigger: r.Trigger, State: r.State, OperationID: string(r.Call), Variant: r.Variant,
@@ -308,4 +313,15 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 		r.Header.Set("Authorization", string(b))
 	}
 	return http.DefaultTransport.RoundTrip(r)
+}
+
+// without is list with every v left out.
+func without(list []string, v string) []string {
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		if x != v {
+			out = append(out, x)
+		}
+	}
+	return out
 }
