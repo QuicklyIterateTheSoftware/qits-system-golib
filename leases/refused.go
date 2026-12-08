@@ -3,6 +3,7 @@ package leases
 import (
 	"errors"
 	"fmt"
+	"strings"
 )
 
 // The refusal codes qits-system sends with the lease, work-volume and
@@ -21,7 +22,63 @@ const (
 	CodeWorkVolumePurging          = "WORK_VOLUME_PURGING"           // 409: a hold of a volume marked for removal
 	CodeNoReleaseTarget            = "NO_RELEASE_TARGET"             // 409: a hold while no target offers release memory
 	CodeReleaseMemoryExceedsMemory = "RELEASE_MEMORY_EXCEEDS_MEMORY" // 400: an offer above the target's memory
+
+	// qits-3408.
+	CodeNotAReleaseWorkKey = "NOT_A_RELEASE_WORK_KEY" // 400: a RELEASE work key that does not start with rel-
+	CodeNotAReleaseLease   = "NOT_A_RELEASE_LEASE"    // 409: a step log page of a lease that is not RELEASE
+	CodeTargetUnavailable  = "TARGET_UNAVAILABLE"     // 409: the lease's target's runner is not connected
+	CodeDockerRefused      = "DOCKER_REFUSED"         // 403: the runner refused the docker request
+	CodeDockerFailed       = "DOCKER_FAILED"          // 502: docker on the target failed
+	CodeDockerTimeout      = "DOCKER_TIMEOUT"         // 504: the runner did not answer in time
 )
+
+// The step log errors and the work key error, for errors.Is. A *Refused
+// matches the one its code (or, for ErrNoStepLog, its 404 to the log page
+// API) names; a *WorkKeyError matches ErrNotAReleaseWorkKey.
+var (
+	// ErrNotAReleaseWorkKey: a RELEASE work key that is not rel-<request>.
+	// The client refuses one before it asks; qits-system refuses with
+	// CodeNotAReleaseWorkKey.
+	ErrNotAReleaseWorkKey = errors.New("leases: not a release work key")
+	// ErrNotAReleaseLease: only a RELEASE lease has a step log (409).
+	ErrNotAReleaseLease = errors.New("leases: not a release lease")
+	// ErrTargetUnavailable: the lease's target's runner is not connected
+	// (409). It can clear: ask again later.
+	ErrTargetUnavailable = errors.New("leases: the lease's target is not connected")
+	// ErrNoStepLog: qits-system holds no such lease of this service, the
+	// lease is on no target yet (QUEUED), or its container is gone (404).
+	ErrNoStepLog = errors.New("leases: no step log")
+	// ErrDockerRefused: the runner refused the docker request, for example a
+	// runner older than qits-3372 that has no log page (403).
+	ErrDockerRefused = errors.New("leases: the runner refused the docker request")
+)
+
+// ReleaseWorkKeyPrefix starts every RELEASE work key: rel-<request>.
+const ReleaseWorkKeyPrefix = "rel-"
+
+// WorkKeyError is a work key the client refuses before it asks qits-system:
+// a RELEASE work key must be rel-<request>, with something after rel-.
+type WorkKeyError struct {
+	WorkKey string
+}
+
+func (e *WorkKeyError) Error() string {
+	return fmt.Sprintf("leases: %q is not a release work key: it must be %s<request>, such as %sqits-ci-rr-1",
+		e.WorkKey, ReleaseWorkKeyPrefix, ReleaseWorkKeyPrefix)
+}
+
+// Is makes errors.Is(err, ErrNotAReleaseWorkKey) true.
+func (e *WorkKeyError) Is(target error) bool { return target == ErrNotAReleaseWorkKey }
+
+// CheckReleaseWorkKey refuses a work key that is not rel-<request>, as
+// qits-system does: case counts, and "rel-" alone is refused. It returns a
+// *WorkKeyError, or nil.
+func CheckReleaseWorkKey(workKey string) error {
+	if len(workKey) <= len(ReleaseWorkKeyPrefix) || !strings.HasPrefix(workKey, ReleaseWorkKeyPrefix) {
+		return &WorkKeyError{WorkKey: workKey}
+	}
+	return nil
+}
 
 // Refused is every failure of a call: qits-system answered something other
 // than success, or did not answer at all.
@@ -36,6 +93,8 @@ type Refused struct {
 	// Err is the transport error when Status is 0, or the decoding error of
 	// a success answer that could not be read.
 	Err error
+	// logPage says the refusal answers the log page API, where 404 is ErrNoStepLog.
+	logPage bool
 }
 
 func (r *Refused) Error() string {
@@ -57,6 +116,25 @@ func (r *Refused) Error() string {
 }
 
 func (r *Refused) Unwrap() error { return r.Err }
+
+// Is matches the error a refusal's code names (ErrNotAReleaseWorkKey,
+// ErrNotAReleaseLease, ErrTargetUnavailable, ErrDockerRefused), and
+// ErrNoStepLog for a 404 of the log page API.
+func (r *Refused) Is(target error) bool {
+	switch target {
+	case ErrNotAReleaseWorkKey:
+		return r.Code == CodeNotAReleaseWorkKey
+	case ErrNotAReleaseLease:
+		return r.Code == CodeNotAReleaseLease
+	case ErrTargetUnavailable:
+		return r.Code == CodeTargetUnavailable
+	case ErrDockerRefused:
+		return r.Code == CodeDockerRefused
+	case ErrNoStepLog:
+		return r.logPage && r.Status == 404
+	}
+	return false
+}
 
 // Unreachable tells whether qits-system did not answer.
 func (r *Refused) Unreachable() bool { return r.Status == 0 }

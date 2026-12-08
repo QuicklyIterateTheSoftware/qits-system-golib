@@ -4,7 +4,7 @@
   "ownerApp": "qits-release",
   "ownerRef": "rr-1-build",
   "projectId": null,
-  "workKey": "rr-1",
+  "workKey": "rel-rr-1",
   "pinTargetId": null,
   "avoidTargetId": null,
   "builds": false,

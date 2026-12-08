@@ -44,6 +44,10 @@ type TargetLeaseChanged struct {
 	ProjectID string `json:"projectId"`
 	// TargetName is the target's name; "" while QUEUED or when the target is gone.
 	TargetName string `json:"targetName"`
+	// OOMKilled is docker's State.OOMKilled of the lease's exited container
+	// (qits-3408): with ExitCode it tells a step that failed from one the
+	// OOM killer stopped. nil until a runner reported it.
+	OOMKilled *bool `json:"oomKilled"`
 }
 
 // TargetLoginChanged says a harness's sign-in on a target changed: PRESENT,

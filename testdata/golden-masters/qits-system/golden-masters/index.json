@@ -588,7 +588,7 @@
       "params": {
         "authorization": "Bearer qits_tok_contract-qits-release",
         "targetId": "00000000-0000-4000-8000-000000000001",
-        "workKey": "rr-1"
+        "workKey": "rel-rr-1"
       },
       "dependsOn": [],
       "operations": [
@@ -1176,7 +1176,7 @@
         "authorization": "Bearer qits_tok_contract-qits-release",
         "leaseId": "00000000-0000-4000-8000-000000000002",
         "ownerRef": "rr-1-build",
-        "workKey": "rr-1"
+        "workKey": "rel-rr-1"
       },
       "dependsOn": [],
       "operations": [
@@ -1190,7 +1190,7 @@
           "body": {
             "slotType": "RELEASE",
             "ownerRef": "rr-1-checkout",
-            "workKey": "rr-1",
+            "workKey": "rel-rr-1",
             "priority": 0,
             "spec": {
               "image": "registry.qits.wohlben.eu/qits/build-images/maven:2026.1",
@@ -1929,7 +1929,7 @@
         "leaseId": "00000000-0000-4000-8000-000000000002",
         "ownerRef": "rr-1-build",
         "targetId": "00000000-0000-4000-8000-000000000001",
-        "workKey": "rr-1"
+        "workKey": "rel-rr-1"
       },
       "dependsOn": [],
       "operations": [
@@ -2983,7 +2983,7 @@
       "params": {
         "authorization": "Bearer qits_tok_contract-qits-release",
         "targetId": "00000000-0000-4000-8000-000000000001",
-        "workKey": "rr-1"
+        "workKey": "rel-rr-1"
       },
       "dependsOn": [],
       "operations": [
@@ -3344,6 +3344,90 @@
               "$.mirrorResets.images.requestedAt"
             ],
             "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "an exited release lease",
+      "slug": "an-exited-release-lease",
+      "params": {
+        "authorization": "Bearer qits_tok_contract-qits-release",
+        "leaseId": "00000000-0000-4000-8000-000000000002",
+        "ownerRef": "rr-1-build",
+        "targetId": "00000000-0000-4000-8000-000000000001",
+        "workKey": "rel-rr-1"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "endLease",
+          "method": "DELETE",
+          "path": "/system/api/leases/{leaseId}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-exited-release-lease/endLease.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.targetId"
+            ],
+            "instants": [
+              "$.requestedAt",
+              "$.grantedAt",
+              "$.startedAt",
+              "$.endedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getLease",
+          "method": "GET",
+          "path": "/system/api/leases/{leaseId}",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-exited-release-lease/getLease.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.targetId"
+            ],
+            "instants": [
+              "$.requestedAt",
+              "$.grantedAt",
+              "$.startedAt",
+              "$.endedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "leaseLogPage",
+          "method": "GET",
+          "path": "/system/api/leases/{leaseId}/log-page",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "an-exited-release-lease/leaseLogPage.json",
+          "frozen": {
+            "ids": [
+              "$.leaseId"
+            ],
+            "instants": [
+              "$.next"
+            ],
+            "strings": [
+              "$.text"
+            ],
             "listFilteredTo": null
           }
         }

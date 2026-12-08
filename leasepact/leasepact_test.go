@@ -109,6 +109,12 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: EndLease},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: TargetCapacity},
 			{Trigger: contracts.OnEvent("ReleaseRequestEnded"), State: HeldReleaseWorkVolume, Call: PurgeWorkVolume},
+			// qits-3408: the step's log page by page, and an exited step the OOM killer stopped.
+			{Trigger: contracts.OnSchedule("ReleaseSteps.followLog"), State: ExitedReleaseLease, Call: LeaseLogPage},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ExitedReleaseLease, Call: GetLease,
+				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ExitedReleaseLease, Call: EndLease,
+				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
 		}},
 		{"qits-ci-goservice", []Row{
 			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},
@@ -273,6 +279,9 @@ func TestDefaultReads(t *testing.T) {
 	if r := DefaultReads(PurgeWorkVolume); r == nil || len(r) != 0 {
 		t.Errorf("purge reads %v", r)
 	}
+	if r := DefaultReads(LeaseLogPage); strings.Join(r, " ") != "leaseId text truncated next" {
+		t.Errorf("log page reads %v", r)
+	}
 }
 
 func TestLibrary(t *testing.T) {
@@ -308,6 +317,11 @@ func TestTheProbeHoldsTheOutcomeToTheRecordedStatus(t *testing.T) {
 		"a success refused":              {ListTargets, 200, 503, ``, false},
 		"a success":                      {ListTargets, 200, 200, `[]`, true},
 		"a capacity":                     {TargetCapacity, 200, 200, `{"grantable":1}`, true},
+		"a log page":                     {LeaseLogPage, 200, 200, `{"leaseId":"00000000-0000-4000-8000-000000000002","text":""}`, true},
+		"a log page of another lease":    {LeaseLogPage, 200, 200, `{"leaseId":"00000000-0000-4000-8000-00000000000f","text":""}`, false},
+		"a recorded 409 of a log page":   {LeaseLogPage, 409, 409, `{"code":"NOT_A_RELEASE_LEASE"}`, true},
+		"a recorded 404 of a log page":   {LeaseLogPage, 404, 404, ``, true},
+		"a log page refused":             {LeaseLogPage, 200, 404, ``, false},
 	} {
 		var auth string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -148,22 +148,30 @@ func calls(t *testing.T) []apiCall {
 		},
 		{
 			name: "CreateReleaseLease", method: "POST", path: "/system/api/leases", status: 201,
-			body:   `{"slotType":"RELEASE","ownerRef":"rr-1-build","workKey":"rr-1","priority":0,"spec":{"image":"registry/qits/build-images/maven:1"},"releaseMemory":4000}`,
+			body:   `{"slotType":"RELEASE","ownerRef":"rr-1-build","workKey":"rel-rr-1","priority":0,"spec":{"image":"registry/qits/build-images/maven:1"},"releaseMemory":4000}`,
 			answer: recordedAnswer(t, "a-running-release-lease/getLease.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
 				l, err := c.CreateLease(ctx, CreateLease{
-					SlotType: SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rr-1",
+					SlotType: SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rel-rr-1",
 					Spec: LeaseSpec{Image: "registry/qits/build-images/maven:1"}, ReleaseMemory: ReleaseMB(4000),
 				})
 				return err == nil && l.ReleaseMemory != nil && *l.ReleaseMemory == 4000, err
 			},
 		},
 		{
-			name: "HoldWorkVolume", method: "PUT", path: "/system/api/work-volumes/rr-1", status: 201,
+			name: "HoldWorkVolume", method: "PUT", path: "/system/api/work-volumes/rel-rr-1", status: 201,
 			answer: recordedAnswer(t, "a-target-offering-release-memory/holdWorkVolume.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
-				v, created, err := c.HoldWorkVolume(ctx, "rr-1")
+				v, created, err := c.HoldWorkVolume(ctx, "rel-rr-1")
 				return created && v.VolumeName != "" && v.PurgeRequestedAt == nil, err
+			},
+		},
+		{
+			name: "LeaseLogPage", method: "GET", path: "/system/api/leases/" + leaseID + "/log-page", query: "after=2026-01-01T00%3A00%3A00Z", status: 200,
+			answer: recordedAnswer(t, "an-exited-release-lease/leaseLogPage.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				p, err := c.LeaseLogPage(ctx, leaseID, "2026-01-01T00:00:00Z")
+				return p.LeaseID == leaseID && p.Text != "" && p.Next != "", err
 			},
 		},
 		{
@@ -341,18 +349,18 @@ func TestASuccessWithoutTheThingAskedForIsRefused(t *testing.T) {
 // An answer that names no volume is a refusal.
 func TestAHoldOfAHeldVolumeIsNotCreated(t *testing.T) {
 	c, _ := fake(t, 200, recordedAnswer(t, "a-held-release-work-volume/holdWorkVolume.json"))
-	v, created, err := c.HoldWorkVolume(t.Context(), "rr-1")
-	if err != nil || created || v.WorkKey != "rr-1" || v.TargetID == "" {
+	v, created, err := c.HoldWorkVolume(t.Context(), "rel-rr-1")
+	if err != nil || created || v.WorkKey != "rel-rr-1" || v.TargetID == "" {
 		t.Fatalf("v = %+v, created = %v, err = %v", v, created, err)
 	}
 	for _, body := range []string{``, `{}`} {
 		c, _ := fake(t, 201, body)
-		if r, ok := AsRefused(func() error { _, _, err := c.HoldWorkVolume(t.Context(), "rr-1"); return err }()); !ok || r.Status != 201 {
+		if r, ok := AsRefused(func() error { _, _, err := c.HoldWorkVolume(t.Context(), "rel-rr-1"); return err }()); !ok || r.Status != 201 {
 			t.Errorf("%q: err = %v", body, r)
 		}
 	}
 	c, _ = fake(t, 409, `{"code":"NO_RELEASE_TARGET","message":"none"}`)
-	if _, _, err := c.HoldWorkVolume(t.Context(), "rr-1"); !HasCode(err, CodeNoReleaseTarget) {
+	if _, _, err := c.HoldWorkVolume(t.Context(), "rel-rr-1"); !HasCode(err, CodeNoReleaseTarget) {
 		t.Errorf("err = %v", err)
 	}
 }
@@ -402,8 +410,8 @@ func TestReleaseMemoryDecodesAsRecorded(t *testing.T) {
 
 // A checkout sends releaseMemory 0; any other type leaves it out.
 func TestAReleaseLeaseAlwaysSendsItsMemory(t *testing.T) {
-	raw, _ := json.Marshal(CreateLease{SlotType: SlotRelease, OwnerRef: "rr-1-checkout", WorkKey: "rr-1", Spec: LeaseSpec{Image: "i"}, ReleaseMemory: ReleaseMB(0)})
-	if want := `{"slotType":"RELEASE","ownerRef":"rr-1-checkout","workKey":"rr-1","priority":0,"spec":{"image":"i"},"releaseMemory":0}`; string(raw) != want {
+	raw, _ := json.Marshal(CreateLease{SlotType: SlotRelease, OwnerRef: "rr-1-checkout", WorkKey: "rel-rr-1", Spec: LeaseSpec{Image: "i"}, ReleaseMemory: ReleaseMB(0)})
+	if want := `{"slotType":"RELEASE","ownerRef":"rr-1-checkout","workKey":"rel-rr-1","priority":0,"spec":{"image":"i"},"releaseMemory":0}`; string(raw) != want {
 		t.Errorf("got %s\nwant %s", raw, want)
 	}
 }

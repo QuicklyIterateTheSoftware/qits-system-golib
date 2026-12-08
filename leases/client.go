@@ -86,9 +86,16 @@ func origin(raw string) (string, error) {
 
 // CreateLease asks for a slot (POST /leases). The lease is QUEUED until
 // qits-system grants it a target. A live lease for the same owner ref is
-// refused with CodeLeaseExists.
+// refused with CodeLeaseExists. A RELEASE lease whose work key is not
+// rel-<request> is refused before the call, with a *WorkKeyError
+// (ErrNotAReleaseWorkKey).
 func (c *Client) CreateLease(ctx context.Context, req CreateLease) (Lease, error) {
 	const op = "create a lease"
+	if req.SlotType == SlotRelease {
+		if err := CheckReleaseWorkKey(req.WorkKey); err != nil {
+			return Lease{}, err
+		}
+	}
 	var l Lease
 	status, err := c.do(ctx, op, http.MethodPost, "/leases", nil, req, &l, http.StatusCreated, http.StatusOK)
 	if err != nil {
@@ -175,8 +182,13 @@ func (c *Client) ReplaceLeaseSpec(ctx context.Context, id string, spec LeaseSpec
 // volume was already held. Only a RELEASE tenant may hold one. A volume
 // marked for removal is refused with CodeWorkVolumePurging; no target that
 // offers release memory, with CodeNoReleaseTarget. PurgeWorkVolume removes it.
+// The work key must be rel-<request>: another is refused before the call,
+// with a *WorkKeyError (ErrNotAReleaseWorkKey).
 func (c *Client) HoldWorkVolume(ctx context.Context, workKey string) (v WorkVolume, created bool, err error) {
 	op := "hold work volume " + workKey
+	if err := CheckReleaseWorkKey(workKey); err != nil {
+		return WorkVolume{}, false, err
+	}
 	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), nil, nil, &v, http.StatusCreated, http.StatusOK)
 	if err != nil {
 		return WorkVolume{}, false, err

@@ -18,15 +18,15 @@ func frame(name, payload string) eventstream.Frame {
 // The payload keys, as qits-system's canonical JSON writes them: sorted,
 // nulls left out, eventId and occurredAt in the frame.
 func TestALeaseChangeDecodesFieldForField(t *testing.T) {
-	full := `{"detail":"pulling","exitCode":137,"leaseId":"00000000-0000-4000-8000-000000000002","oomKills":2,` +
-		`"oomScope":"LEASE","ownerApp":"qits-workspaces","ownerRef":"17","projectId":"qits","slotType":"WORKSPACE",` +
+	full := `{"detail":"pulling","exitCode":137,"leaseId":"00000000-0000-4000-8000-000000000002","oomKilled":true,"oomKills":2,` +
+		`"oomScope":"LEASE","ownerApp":"qits-release","ownerRef":"rr-1-build","projectId":"qits","slotType":"RELEASE",` +
 		`"state":"EXITED","targetId":"00000000-0000-4000-8000-000000000001","targetName":"lab"}`
-	code, kills := 137, int64(2)
+	code, kills, killed := 137, int64(2), true
 	want := TargetLeaseChanged{
 		EventID: "01a25071-0000-7000-8000-000000000001", LeaseID: "00000000-0000-4000-8000-000000000002",
-		OwnerApp: "qits-workspaces", OwnerRef: "17", SlotType: "WORKSPACE", TargetID: "00000000-0000-4000-8000-000000000001",
+		OwnerApp: "qits-release", OwnerRef: "rr-1-build", SlotType: "RELEASE", TargetID: "00000000-0000-4000-8000-000000000001",
 		State: "EXITED", ExitCode: &code, Detail: "pulling", OOMKills: &kills, OOMScope: "LEASE", OccurredAt: at,
-		ProjectID: "qits", TargetName: "lab",
+		ProjectID: "qits", TargetName: "lab", OOMKilled: &killed,
 	}
 	got, err := LeaseChanged(frame(NameTargetLeaseChanged, full))
 	if err != nil || !reflect.DeepEqual(got, want) {
@@ -37,7 +37,15 @@ func TestALeaseChangeDecodesFieldForField(t *testing.T) {
 	// absent fields are empty, never a failure.
 	older := `{"leaseId":"l","ownerApp":"qits-ci","ownerRef":"run-1","slotType":"CI","state":"QUEUED","detail":"no target"}`
 	got, err = LeaseChanged(frame(NameTargetLeaseChanged, older))
-	if err != nil || got.TargetID != "" || got.ExitCode != nil || got.OOMKills != nil || got.ProjectID != "" || got.TargetName != "" || got.State != "QUEUED" {
+	if err != nil || got.TargetID != "" || got.ExitCode != nil || got.OOMKills != nil || got.ProjectID != "" || got.TargetName != "" ||
+		got.OOMKilled != nil || got.State != "QUEUED" {
+		t.Fatalf("got %+v (%v)", got, err)
+	}
+
+	// A step that failed by itself: oomKilled false, not absent.
+	failed := `{"exitCode":1,"leaseId":"l","oomKilled":false,"ownerApp":"qits-release","ownerRef":"rr-1-build","slotType":"RELEASE","state":"EXITED"}`
+	got, err = LeaseChanged(frame(NameTargetLeaseChanged, failed))
+	if err != nil || got.OOMKilled == nil || *got.OOMKilled || got.ExitCode == nil || *got.ExitCode != 1 {
 		t.Fatalf("got %+v (%v)", got, err)
 	}
 }
@@ -58,7 +66,7 @@ func TestALoginChangeDecodesFieldForField(t *testing.T) {
 // occurredAt included.
 func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
 	for typ, want := range map[reflect.Type]string{
-		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName",
+		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName oomKilled",
 		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi checkedAt occurredAt",
 	} {
 		var names []string

@@ -45,6 +45,7 @@ const (
 	HoldWorkVolume   Call = "holdWorkVolume"
 	ListTargets      Call = "listTargets"
 	TargetCapacity   Call = "getTargetCapacity"
+	LeaseLogPage     Call = "leaseLogPage"
 )
 
 // The provider states qits-system records for the WORKSPACE tenant, and the
@@ -62,6 +63,9 @@ const (
 	RunningReleaseLease         = "a running release lease"
 	TargetOfferingReleaseMemory = "a target offering release memory"
 	HeldReleaseWorkVolume       = "a held release work volume"
+	// An exited step the OOM killer stopped: exit code 137, oomKilled true,
+	// and its step log (qits-3408).
+	ExitedReleaseLease = "an exited release lease"
 )
 
 // Row is one call the service makes through leases.Client.
@@ -99,6 +103,8 @@ func DefaultReads(c Call) []string {
 			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}
 	case HoldWorkVolume:
 		return []string{"workKey", "targetId", "volumeName"}
+	case LeaseLogPage:
+		return []string{"leaseId", "text", "truncated", "next"}
 	}
 	return []string{}
 }
@@ -230,6 +236,7 @@ func caller(r Row) func(ctx context.Context, base string, op contracts.Operation
 var known = map[Call]bool{
 	CreateLease: true, ListLeases: true, GetLease: true, EndLease: true, RefreshLease: true,
 	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
+	LeaseLogPage: true,
 }
 
 func optional(c Call) bool { return c == GetLease || c == EndLease || c == PurgeWorkVolume }
@@ -291,6 +298,9 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 	case TargetCapacity:
 		_, err := c.TargetCapacity(ctx, leases.SlotType(first(op, "slotType")))
 		return err == nil, "", err
+	case LeaseLogPage:
+		p, err := c.LeaseLogPage(ctx, leaseID, first(op, "after"))
+		return err == nil, p.LeaseID, err
 	}
 	return false, "", fmt.Errorf("leasepact: no call %q", r.Call)
 }

@@ -60,8 +60,9 @@ type CreateLease struct {
 	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
 	ProjectID string `json:"projectId,omitempty"`
 	// WorkKey names the work volume, kept between leases: ws-<rowId>,
-	// desk-<deskId>, agent-<agentId>, a release request's key. A CI lease
-	// has none; a RELEASE lease must have one.
+	// desk-<deskId>, agent-<agentId>, rel-<request>. A CI lease has none; a
+	// RELEASE lease must have one, and it must start with rel-
+	// (CheckReleaseWorkKey).
 	WorkKey string `json:"workKey,omitempty"`
 	// Priority: higher first. Always sent, 0 by default.
 	Priority int       `json:"priority"`
@@ -152,7 +153,10 @@ type Lease struct {
 	// OOMScope is LEASE (its own limit) or NODE; "" when nothing was killed.
 	OOMScope        string `json:"oomScope"`
 	MemoryPeakBytes *int64 `json:"memoryPeakBytes"`
-	OOMKilled       *bool  `json:"oomKilled"`
+	// OOMKilled is docker's State.OOMKilled of the exited container: with
+	// ExitCode it tells a step that failed from one the OOM killer stopped.
+	// nil until a runner reported it.
+	OOMKilled *bool `json:"oomKilled"`
 	// Resolvers are the container's DNS servers; ResolversStale says the
 	// node has one the container lacks, which RefreshLease fixes.
 	Resolvers      []string `json:"resolvers"`

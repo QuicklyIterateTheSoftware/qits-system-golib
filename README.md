@@ -6,7 +6,7 @@ qits-agents and qits-projects (epic qits-3328).
 
 | Package | What it is |
 | --- | --- |
-| `leases` | The client: create, list, read, end, refresh and roll a lease; hold and purge a work volume; list the targets and their capacity. |
+| `leases` | The client: create, list, read, end, refresh and roll a lease; read a RELEASE step's log; hold and purge a work volume; list the targets and their capacity. |
 | `targetevents` | The events `TargetLeaseChanged` and `TargetLoginChanged`, decoded from an eventstream `Frame`. |
 | `leasepact` | For tests only: the consumer pact with qits-system, built from qits-system's golden masters, and the guard entry. |
 
@@ -89,15 +89,61 @@ eventstream.Listener{
   its volume first, with no lease, and purges it when it ends:
 
   ```go
-  v, created, err := system.HoldWorkVolume(ctx, "rr-1")   // 201 created, 200 already held
+  v, created, err := system.HoldWorkVolume(ctx, "rel-rr-1")   // 201 created, 200 already held
   build, err := system.CreateLease(ctx, leases.CreateLease{
-  	SlotType: leases.SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rr-1",
+  	SlotType: leases.SlotRelease, OwnerRef: "rr-1-build", WorkKey: "rel-rr-1",
   	Spec: spec, ReleaseMemory: leases.ReleaseMB(4000),
   })
-  _, found, err := system.PurgeWorkVolume(ctx, "rr-1")      // when the request ends
+  _, found, err := system.PurgeWorkVolume(ctx, "rel-rr-1")      // when the request ends
   ```
 
   `TargetCapacity(ctx, leases.SlotRelease)` answers MB, not leases.
+
+- **A RELEASE work key is `rel-<request>`** (qits-3408), with something after
+  `rel-`; case counts. `CreateLease` of a RELEASE lease and `HoldWorkVolume`
+  refuse another key before they ask, with a `*WorkKeyError`;
+  qits-system's own 400 `NOT_A_RELEASE_WORK_KEY` is a `*Refused`. Both match
+  `errors.Is(err, leases.ErrNotAReleaseWorkKey)`. `CheckReleaseWorkKey` is the
+  same check.
+
+- **An exited step says why** (qits-3408). `Lease.ExitCode` and
+  `Lease.OOMKilled` (docker's `State.OOMKilled`) tell a step that failed (exit
+  1, `false`) from one the OOM killer stopped (exit 137, `true`). `OOMKilled`
+  is nil until a runner reported it. `targetevents.TargetLeaseChanged` carries
+  both.
+
+- **A step's log, page by page** (qits-3408). `LeaseLogPage(ctx, id, after)`
+  reads the lines after the RFC 3339 instant `after` ("" from the start), at
+  most 1 MiB: `{LeaseID, Text, Truncated, Next}`. Each line starts with
+  docker's timestamp; secrets are redacted. Pass `Next` as the next `after`,
+  and no line comes twice. Only the lease's owner (or an operator) reads it.
+
+  `FollowLog(ctx, id, after, w)` writes pages to `w` while `Truncated`, and
+  returns the `after` of the next call. To follow a running step, poll it:
+
+  ```go
+  after := ""
+  for {
+  	after, err = system.FollowLog(ctx, id, after, os.Stdout) // keep after, also with an error
+  	l, _, _ := system.GetLease(ctx, id)                         // or a TargetLeaseChanged
+  	if l.State == leases.StateExited || l.State == leases.StateFailed {
+  		after, err = system.FollowLog(ctx, id, after, os.Stdout) // the tail
+  		break                                                     // then EndLease
+  	}
+  	… wait
+  }
+  ```
+
+  - Always pass back what `FollowLog` returns, also with an error: it is the
+    place after the last page written whole. A page `w` did not take is read
+    again.
+  - Read the tail before `EndLease`: ending the lease removes its container,
+    and the page is then `ErrNoStepLog`.
+  - The refusals match `errors.Is`: `ErrNoStepLog` (404: no such lease of
+    yours, a lease on no target yet, or no container), `ErrNotAReleaseLease`
+    (409), `ErrTargetUnavailable` (409, can clear), `ErrDockerRefused` (403, a
+    runner older than qits-3372). 502 `DOCKER_FAILED` and 504
+    `DOCKER_TIMEOUT` are plain refusals.
 
 ## targetevents
 
@@ -136,14 +182,19 @@ func TestEveryCallHasAPact(t *testing.T) {
 The pact file is `pacts/<consumer>_qits-system-golib_qits-system-service.json`;
 declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.yml`.
 
-**The golden masters.** qits-system publishes its golden masters for maven and
-npm only, not as a Go module. So `Pact` takes them as an `fs.FS`: a copy of
-qits-system-service's `golden-masters/` (the parent directory of it). When
-qits-system adds `go` to its `golden-masters.packages`, require
-`qits.<QITS_DOMAIN>/qits-system-golden-masters` and pass its `FS`, as for
-qits-idp and qits-events. `testdata/golden-masters/qits-system` here is a copy
-from qits-system-service at 0f36562 (2026-12-07, qits-3371); `testdata/pacts` in
-`leasepact` holds the pacts the kit makes for the five tenants.
+**The golden masters.** `Pact` takes them as an `fs.FS`: the Go module
+`qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
+qits-system-service's `golden-masters/` (the parent directory of it).
+`testdata/golden-masters/qits-system` here is a copy of that module at
+v0.20261208.61603 (2026-12-08, qits-3408); `testdata/pacts` in `leasepact`
+holds the pacts the kit makes for the five tenants.
+
+The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
+`HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and
+`ExitedReleaseLease` (an OOM-killed step, with its log page). The call
+`LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
+reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
+"oomKilled"}`.
 
 ## Module path
 
