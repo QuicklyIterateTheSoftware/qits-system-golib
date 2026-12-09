@@ -39,5 +39,6 @@
   "releaseMemory": null,
   "releaseMemoryRequested": null,
   "memoryLimitBytes": null,
-  "role": null
+  "role": null,
+  "repository": null
 }
