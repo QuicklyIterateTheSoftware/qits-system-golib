@@ -432,7 +432,7 @@ func TestALeaseDecodesAsRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	if l.ID != leaseID || l.SlotType != SlotWorkspace || l.OwnerApp != "qits-workspaces" || l.OwnerRef != "17" ||
+	if l.ID != leaseID || l.SlotType != SlotWorkspace || l.OwnerApp != "qits-workspaces-goservice" || l.OwnerRef != "17" ||
 		l.WorkKey != "ws-17" || l.TargetID != "00000000-0000-4000-8000-000000000001" || l.State != StateRunning ||
 		l.SpecHash != "spec-hash-1" || !l.RequestedAt.Equal(at) || l.GrantedAt == nil || !l.StartedAt.Equal(at) ||
 		l.EndedAt != nil || l.ExitCode != nil || l.OOMKills != nil || l.Generation != 0 || l.ResolversStale ||

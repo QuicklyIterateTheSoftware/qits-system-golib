@@ -112,6 +112,32 @@ eventstream.Listener{
   is nil until a runner reported it. `targetevents.TargetLeaseChanged` carries
   both.
 
+- **Steps as commands in one container** (qits-3601). `StartExec(ctx, lease,
+  StartExec{Argv | Script, Env, Workdir, WorkKey})` starts a command in a
+  RUNNING RELEASE lease and answers it RUNNING; `ListExecs`, `GetExec`,
+  `CancelExec` read and end it (`ExecExited` with `ExitCode` and `OOMKilled`,
+  `ExecFailed`, `ExecCancelled`). `ExecLogPage(ctx, lease, exec, cursor)` and
+  `FollowExecLog` read its log by byte cursor, secrets as `***`; the log is
+  there while the lease runs. Env values are never stored or shown: reads
+  answer `EnvKeys`. At most 4 commands run in a lease (409 `EXEC_LIMIT`,
+  `ErrExecLimit`).
+
+- **Memory resized in place** (qits-3601). `ResizeLeaseMemory(ctx, lease, mb)`:
+  a smaller size at once, a larger one when the target has room, the lease
+  RUNNING meanwhile with `ReleaseMemory` held and `ReleaseMemoryRequested`
+  waiting. Start a lease with `ReleaseMB(0)`, grow it before the build step,
+  shrink it after; it is never restarted for it. `MemoryLimitBytes` is what
+  the runner applied.
+
+- **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
+  one lease with `Role` `RolePreparer` on every target that offers release
+  memory, at qits-system's fixed limit (6144m), outside the release memory.
+  `PreparerOn(targetID)` finds it. Run preparation in it with `StartExec`,
+  `WorkKey` naming the request (its volume held with `HoldWorkVolume`); it
+  runs in `/work/<work key>`, one command at a time per request (409
+  `EXEC_BUSY`, `ErrExecBusy`), up to 4 at once. `DeleteReleasePreparer` ends
+  them all.
+
 - **A step's log, page by page** (qits-3408). `LeaseLogPage(ctx, id, after)`
   reads the lines after the RFC 3339 instant `after` ("" from the start), at
   most 1 MiB: `{LeaseID, Text, Truncated, Next}`. Each line starts with
@@ -186,12 +212,14 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of that module at
-v0.20261208.61603 (2026-12-08, qits-3408); `testdata/pacts` in `leasepact`
+qits-system-service's qits-3601 commit (unreleased; 2026-12-09); `testdata/pacts` in `leasepact`
 holds the pacts the kit makes for the five tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and
-`ExitedReleaseLease` (an OOM-killed step, with its log page). The call
+`ExitedReleaseLease` (an OOM-killed step, with its log page),
+`ReleaseLeaseRunningACommand` (qits-3601: the command calls and a grow) and
+`StandingReleasePreparer` (the preparer calls). The call
 `LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.

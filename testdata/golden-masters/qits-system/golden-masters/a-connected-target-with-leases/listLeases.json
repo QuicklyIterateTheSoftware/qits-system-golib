@@ -37,12 +37,15 @@
     "resolvers": [],
     "resolversStale": false,
     "generation": 0,
-    "releaseMemory": null
+    "releaseMemory": null,
+    "releaseMemoryRequested": null,
+    "memoryLimitBytes": null,
+    "role": null
   },
   {
     "id": "00000000-0000-4000-8000-000000000004",
     "slotType": "WORKSPACE",
-    "ownerApp": "qits-workspaces",
+    "ownerApp": "qits-workspaces-goservice",
     "ownerRef": "17",
     "projectId": null,
     "workKey": "ws-17",
@@ -77,6 +80,9 @@
     "resolvers": [],
     "resolversStale": false,
     "generation": 0,
-    "releaseMemory": null
+    "releaseMemory": null,
+    "releaseMemoryRequested": null,
+    "memoryLimitBytes": null,
+    "role": null
   }
 ]

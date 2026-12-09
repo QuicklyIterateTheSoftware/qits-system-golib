@@ -132,6 +132,10 @@ func (r *Refused) Is(target error) bool {
 		return r.Code == CodeDockerRefused
 	case ErrNoStepLog:
 		return r.logPage && r.Status == 404
+	case ErrExecBusy:
+		return r.Code == CodeExecBusy
+	case ErrExecLimit:
+		return r.Code == CodeExecLimit
 	}
 	return false
 }

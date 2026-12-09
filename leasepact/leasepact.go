@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"strconv"
 	"testing"
 
 	"qits.wohlben.eu/qits-integrations-golib/contracts"
@@ -46,6 +47,18 @@ const (
 	ListTargets      Call = "listTargets"
 	TargetCapacity   Call = "getTargetCapacity"
 	LeaseLogPage     Call = "leaseLogPage"
+
+	// qits-3601: commands in a RELEASE lease, its memory in place, and the
+	// standing release preparer.
+	StartLeaseExec        Call = "startLeaseExec"
+	ListLeaseExecs        Call = "listLeaseExecs"
+	GetLeaseExec          Call = "getLeaseExec"
+	CancelLeaseExec       Call = "cancelLeaseExec"
+	LeaseExecLogPage      Call = "leaseExecLogPage"
+	ResizeLeaseMemory     Call = "resizeLeaseMemory"
+	PutReleasePreparer    Call = "putReleasePreparer"
+	GetReleasePreparer    Call = "getReleasePreparer"
+	DeleteReleasePreparer Call = "deleteReleasePreparer"
 )
 
 // The provider states qits-system records for the WORKSPACE tenant, and the
@@ -66,6 +79,13 @@ const (
 	// An exited step the OOM killer stopped: exit code 137, oomKilled true,
 	// and its step log (qits-3408).
 	ExitedReleaseLease = "an exited release lease"
+	// RunningReleaseLease running one command, mvn -B verify (qits-3601):
+	// the runner reports it RUNNING, cancels it and pages its log. Param
+	// execId.
+	ReleaseLeaseRunningACommand = "a release lease running a command"
+	// qits-release's standing release preparer RUNNING on target lab
+	// (qits-3601). Param leaseId is the preparer's lease.
+	StandingReleasePreparer = "a standing release preparer"
 )
 
 // Row is one call the service makes through leases.Client.
@@ -105,9 +125,23 @@ func DefaultReads(c Call) []string {
 		return []string{"workKey", "targetId", "volumeName"}
 	case LeaseLogPage:
 		return []string{"leaseId", "text", "truncated", "next"}
+	case StartLeaseExec, GetLeaseExec, CancelLeaseExec:
+		return execReads
+	case ListLeaseExecs:
+		return each(execReads)
+	case LeaseExecLogPage:
+		return []string{"execId", "text", "cursor", "truncated"}
+	case ResizeLeaseMemory:
+		return []string{"id", "state", "releaseMemory", "releaseMemoryRequested"}
+	case PutReleasePreparer, GetReleasePreparer:
+		return []string{"ownerApp", "specHash", "leases[].id", "leases[].targetId", "leases[].state", "leases[].role"}
+	case DeleteReleasePreparer:
+		return []string{"leases[].id", "leases[].state"}
 	}
 	return []string{}
 }
+
+var execReads = []string{"id", "leaseId", "state", "exitCode", "oomKilled", "detail"}
 
 func each(paths []string) []string {
 	out := make([]string, len(paths))
@@ -236,10 +270,14 @@ func caller(r Row) func(ctx context.Context, base string, op contracts.Operation
 var known = map[Call]bool{
 	CreateLease: true, ListLeases: true, GetLease: true, EndLease: true, RefreshLease: true,
 	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
-	LeaseLogPage: true,
+	LeaseLogPage: true, StartLeaseExec: true, ListLeaseExecs: true, GetLeaseExec: true, CancelLeaseExec: true,
+	LeaseExecLogPage: true, ResizeLeaseMemory: true, PutReleasePreparer: true, GetReleasePreparer: true,
+	DeleteReleasePreparer: true,
 }
 
-func optional(c Call) bool { return c == GetLease || c == EndLease || c == PurgeWorkVolume }
+func optional(c Call) bool {
+	return c == GetLease || c == EndLease || c == PurgeWorkVolume || c == GetLeaseExec
+}
 
 // call makes the call with the recording's inputs. It returns whether the
 // answer held what was asked for, and the lease id it named.
@@ -301,6 +339,53 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 	case LeaseLogPage:
 		p, err := c.LeaseLogPage(ctx, leaseID, first(op, "after"))
 		return err == nil, p.LeaseID, err
+	case StartLeaseExec:
+		var req leases.StartExec
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded start in '%s' is no StartExec: %w", op.State, err)
+		}
+		e, err := c.StartExec(ctx, leaseID, req)
+		return err == nil, e.LeaseID, err
+	case ListLeaseExecs:
+		_, err := c.ListExecs(ctx, leaseID)
+		return err == nil, "", err
+	case GetLeaseExec:
+		e, found, err := c.GetExec(ctx, leaseID, op.Params["execId"])
+		return found, e.LeaseID, err
+	case CancelLeaseExec:
+		e, err := c.CancelExec(ctx, leaseID, op.Params["execId"])
+		return err == nil, e.LeaseID, err
+	case LeaseExecLogPage:
+		cursor, err := strconv.ParseInt(firstOr(op, "cursor", "0"), 10, 64)
+		if err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded cursor in '%s' is no number: %w", op.State, err)
+		}
+		p, err := c.ExecLogPage(ctx, leaseID, op.Params["execId"], cursor)
+		return err == nil && p.ExecID != "", "", err
+	case ResizeLeaseMemory:
+		var req struct {
+			MemoryMB int `json:"memoryMb"`
+		}
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded resize in '%s' names no memoryMb: %w", op.State, err)
+		}
+		l, err := c.ResizeLeaseMemory(ctx, leaseID, req.MemoryMB)
+		return err == nil, l.ID, err
+	case PutReleasePreparer:
+		var req struct {
+			Spec leases.LeaseSpec `json:"spec"`
+		}
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded preparer in '%s' is no LeaseSpec: %w", op.State, err)
+		}
+		_, err := c.PutReleasePreparer(ctx, req.Spec)
+		return err == nil, "", err
+	case GetReleasePreparer:
+		_, err := c.GetReleasePreparer(ctx)
+		return err == nil, "", err
+	case DeleteReleasePreparer:
+		_, err := c.DeleteReleasePreparer(ctx)
+		return err == nil, "", err
 	}
 	return false, "", fmt.Errorf("leasepact: no call %q", r.Call)
 }
@@ -311,6 +396,14 @@ func first(op contracts.Operation, name string) string {
 		return op.Example(v[0])
 	}
 	return ""
+}
+
+// firstOr is first, or def when the recording has no such query value.
+func firstOr(op contracts.Operation, name, def string) string {
+	if v := first(op, name); v != "" {
+		return v
+	}
+	return def
 }
 
 // bearer sends the recorded authorization as it is. The mock server is no

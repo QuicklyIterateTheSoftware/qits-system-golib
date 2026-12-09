@@ -115,6 +115,18 @@ func TestTheTenantsPacts(t *testing.T) {
 				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ExitedReleaseLease, Call: EndLease,
 				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
+			// qits-3601: a request's steps as commands in one container, its memory resized in place,
+			// and the standing preparer every request's preparation runs in.
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: StartLeaseExec},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: ListLeaseExecs},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: GetLeaseExec},
+			{Trigger: contracts.OnEvent("ReleaseRequestEnded"), State: ReleaseLeaseRunningACommand, Call: CancelLeaseExec},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.followLog"), State: ReleaseLeaseRunningACommand, Call: LeaseExecLogPage},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: ResizeLeaseMemory, Variant: "shrink"},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: ResizeLeaseMemory, Variant: "grow"},
+			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: PutReleasePreparer},
+			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: GetReleasePreparer},
+			{Trigger: contracts.OnOperation("stopReleasePreparer"), State: StandingReleasePreparer, Call: DeleteReleasePreparer},
 		}},
 		{"qits-ci-goservice", []Row{
 			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},

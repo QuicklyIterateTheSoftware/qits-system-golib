@@ -163,9 +163,22 @@ type Lease struct {
 	ResolversStale bool     `json:"resolversStale"`
 	// Generation counts refreshes; 0 is never refreshed.
 	Generation int64 `json:"generation"`
-	// ReleaseMemory is a RELEASE lease's MB; nil on any other type.
+	// ReleaseMemory is a RELEASE lease's MB; nil on any other type. Since
+	// qits-3601 it is what the lease holds now.
 	ReleaseMemory *int `json:"releaseMemory"`
+	// ReleaseMemoryRequested is a growth of a RUNNING RELEASE lease that still
+	// waits for room in its target's release memory (qits-3601); nil when
+	// none. The lease keeps RUNNING with ReleaseMemory meanwhile.
+	ReleaseMemoryRequested *int `json:"releaseMemoryRequested"`
+	// MemoryLimitBytes is the container's memory limit as its runner last
+	// applied and reported it (qits-3601); nil until a runner reported one.
+	MemoryLimitBytes *int64 `json:"memoryLimitBytes"`
+	// Role is RolePreparer for a target's standing release preparer; "" else.
+	Role string `json:"role"`
 }
+
+// RolePreparer is the Role of a target's standing release preparer (qits-3601).
+const RolePreparer = "PREPARER"
 
 // ListFilter narrows ListLeases. Empty fields filter nothing. A qits:system
 // caller always sees only its own leases; ENDED ones only when State asks.

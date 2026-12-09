@@ -36,5 +36,8 @@
   "resolvers": [],
   "resolversStale": false,
   "generation": 1,
-  "releaseMemory": null
+  "releaseMemory": null,
+  "releaseMemoryRequested": null,
+  "memoryLimitBytes": null,
+  "role": null
 }
