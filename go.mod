@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	qits.wohlben.eu/qits-eventstream-golib v0.20261209.153558
-	qits.wohlben.eu/qits-integrations-golib v0.20261209.164203
+	qits.wohlben.eu/qits-integrations-golib v0.20261209.201743
 )
 
 require (
