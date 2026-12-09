@@ -436,7 +436,7 @@ func TestALeaseDecodesAsRecorded(t *testing.T) {
 		l.WorkKey != "ws-17" || l.TargetID != "00000000-0000-4000-8000-000000000001" || l.State != StateRunning ||
 		l.SpecHash != "spec-hash-1" || !l.RequestedAt.Equal(at) || l.GrantedAt == nil || !l.StartedAt.Equal(at) ||
 		l.EndedAt != nil || l.ExitCode != nil || l.OOMKills != nil || l.Generation != 0 || l.ResolversStale ||
-		l.Resolvers == nil || l.ProjectID != "" || l.Builds {
+		l.Resolvers == nil || l.ProjectID != "" || l.Builds || l.Repository != "" {
 		t.Fatalf("lease = %+v", l)
 	}
 	if l.Spec == nil || l.Spec.Image == "" || l.Spec.Env["QITS_TOKEN"] != "<redacted>" || l.Spec.Limits.Memory != "4g" {
@@ -461,6 +461,7 @@ func TestACreateLeavesOutWhatIsNotSet(t *testing.T) {
 		SlotType: SlotCI, OwnerRef: "run-1", ProjectID: "p", WorkKey: "w", Priority: 3,
 		Spec:        LeaseSpec{Image: "i", Env: map[string]string{"A": "1"}, User: "1001", Limits: &Limits{Memory: "4g", MemorySwap: "8g", CPUs: "2", OOMScoreAdj: &adj}},
 		PinTargetID: "pin", Adopt: &Adopt{Container: "c", Volume: "v"}, AvoidTargetID: "avoid", Builds: true,
+		Repository: &LeaseRepository{ProjectID: "p", Name: "r"},
 	}
 	for name, tc := range map[string]struct {
 		req  CreateLease
@@ -469,7 +470,7 @@ func TestACreateLeavesOutWhatIsNotSet(t *testing.T) {
 		"bare": {CreateLease{SlotType: SlotCI, OwnerRef: "run-1", Spec: LeaseSpec{Image: "i"}},
 			`{"slotType":"CI","ownerRef":"run-1","priority":0,"spec":{"image":"i"}}`},
 		"full": {full,
-			`{"slotType":"CI","ownerRef":"run-1","projectId":"p","workKey":"w","priority":3,"spec":{"image":"i","env":{"A":"1"},"user":"1001","limits":{"memory":"4g","memorySwap":"8g","cpus":"2","oomScoreAdj":600}},"pinTargetId":"pin","adopt":{"container":"c","volume":"v"},"avoidTargetId":"avoid","builds":true}`},
+			`{"slotType":"CI","ownerRef":"run-1","projectId":"p","workKey":"w","priority":3,"spec":{"image":"i","env":{"A":"1"},"user":"1001","limits":{"memory":"4g","memorySwap":"8g","cpus":"2","oomScoreAdj":600}},"pinTargetId":"pin","adopt":{"container":"c","volume":"v"},"avoidTargetId":"avoid","builds":true,"repository":{"projectId":"p","name":"r"}}`},
 	} {
 		raw, err := json.Marshal(tc.req)
 		if err != nil || string(raw) != tc.want {

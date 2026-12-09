@@ -216,7 +216,7 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of that module at
-qits-system-service's qits-3601 commit (unreleased; 2026-12-09); `testdata/pacts` in `leasepact`
+qits-system-service's release 2026.1209.201645 (qits-3545); `testdata/pacts` in `leasepact`
 holds the pacts the kit makes for the five tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
