@@ -81,6 +81,18 @@ type CreateLease struct {
 	// any other type must not. qits-system sets the container's memory
 	// limit from it and ignores Spec.Limits.Memory.
 	ReleaseMemory *int `json:"releaseMemory,omitempty"`
+	// Repository is the repository a RELEASE lease is for (qits-3545). Its
+	// ProjectID must be the lease's own; qits-system refuses any other type
+	// (403 REPOSITORY_NOT_IN_PROJECT). The runner then mounts that
+	// repository's objects from the node git mirror read-only at
+	// /qits-node-git/<projectId>/<name>.git/objects, when the mirror holds it.
+	Repository *LeaseRepository `json:"repository,omitempty"`
+}
+
+// LeaseRepository names a repository: its project's UUID and its name there.
+type LeaseRepository struct {
+	ProjectID string `json:"projectId"`
+	Name      string `json:"name"`
 }
 
 // Adopt is a retired runner's work to take over: its container and volume.
@@ -175,6 +187,9 @@ type Lease struct {
 	MemoryLimitBytes *int64 `json:"memoryLimitBytes"`
 	// Role is RolePreparer for a target's standing release preparer; "" else.
 	Role string `json:"role"`
+	// Repository is the name of the repository a RELEASE lease is for, in
+	// its own project (qits-3545); "" else.
+	Repository string `json:"repository"`
 }
 
 // RolePreparer is the Role of a target's standing release preparer (qits-3601).

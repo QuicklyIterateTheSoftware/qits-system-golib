@@ -30,6 +30,9 @@ const (
 	CodeDockerRefused      = "DOCKER_REFUSED"         // 403: the runner refused the docker request
 	CodeDockerFailed       = "DOCKER_FAILED"          // 502: docker on the target failed
 	CodeDockerTimeout      = "DOCKER_TIMEOUT"         // 504: the runner did not answer in time
+
+	// qits-3545.
+	CodeRepositoryNotInProject = "REPOSITORY_NOT_IN_PROJECT" // 403: the lease's repository is not of its own project
 )
 
 // The step log errors and the work key error, for errors.Is. A *Refused
