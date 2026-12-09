@@ -3,8 +3,8 @@ module qits.wohlben.eu/qits-system-golib
 go 1.27.0
 
 require (
-	qits.wohlben.eu/qits-eventstream-golib v0.20261207.155929
-	qits.wohlben.eu/qits-integrations-golib v0.20261209.131945
+	qits.wohlben.eu/qits-eventstream-golib v0.20261209.153558
+	qits.wohlben.eu/qits-integrations-golib v0.20261209.153702
 )
 
 require (
