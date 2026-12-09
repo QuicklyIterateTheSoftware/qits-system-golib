@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"time"
 )
@@ -34,25 +35,35 @@ type StartExec struct {
 	// redacted from the log.
 	Env map[string]string `json:"env,omitempty"`
 	// Workdir is where it runs, an absolute path. "" is the default:
-	// /workspace in a request's lease, /work/<WorkKey> in a preparer, /tmp
-	// in a preparer for no request.
+	// /work/<WorkKey>, the same directory in a request's lease and in a
+	// preparer (a request's lease sees it at /workspace too); /tmp in a
+	// preparer for no request.
 	Workdir string `json:"workdir,omitempty"`
 	// WorkKey is, in a preparer, the request the command works for
 	// (rel-<request>); its volume must be held (HoldWorkVolume). One command
 	// at a time runs for each request. "" in a preparer: a command for no
 	// request. In a request's lease: "" or that lease's own.
 	WorkKey string `json:"workKey,omitempty"`
+	// Key is the caller's own key for this start (see CheckExecKey), unique
+	// in the lease. A start with a key a command of the lease holds already
+	// starts nothing and answers that command, whatever this one asks: a
+	// start repeated after a timeout or a restart finds the first one. Only
+	// a command that never reached its runner (FAILED, no StartedAt) gives
+	// its key up. "": always a new command.
+	Key string `json:"key,omitempty"`
 }
 
 // Exec is one command in a RELEASE lease, as qits-system answers it (its
 // LeaseExec schema).
 type Exec struct {
-	ID       string    `json:"id"`
-	LeaseID  string    `json:"leaseId"`
-	WorkKey  string    `json:"workKey"`
-	Argv     []string  `json:"argv"`
-	EnvKeys  []string  `json:"envKeys"`
-	Workdir  string    `json:"workdir"`
+	ID      string   `json:"id"`
+	LeaseID string   `json:"leaseId"`
+	WorkKey string   `json:"workKey"`
+	Argv    []string `json:"argv"`
+	EnvKeys []string `json:"envKeys"`
+	Workdir string   `json:"workdir"`
+	// Key is the caller's key for its start; "" for none.
+	Key      string    `json:"key"`
 	State    ExecState `json:"state"`
 	ExitCode *int      `json:"exitCode"`
 	// OOMKilled says the kernel's OOM killer ended it: exit 137 while the
@@ -94,7 +105,8 @@ var (
 )
 
 // StartExec starts a command in a RUNNING RELEASE lease (POST
-// /leases/{id}/execs); it runs on in the background. Refusals, as a
+// /leases/{id}/execs); it runs on in the background. With a Key the lease
+// holds already it answers that command (200) and starts nothing. Refusals, as a
 // *Refused: 400 for a malformed start; 403 NOT_YOUR_LEASE; 404; 409
 // NOT_A_RELEASE_LEASE, LEASE_NOT_RUNNING, EXEC_LIMIT, EXEC_BUSY,
 // EXEC_REFUSED, TARGET_UNAVAILABLE; 502 DOCKER_FAILED. A 504 DOCKER_TIMEOUT
@@ -109,12 +121,29 @@ func (c *Client) StartExec(ctx context.Context, leaseID string, req StartExec) (
 			return Exec{}, err
 		}
 	}
+	if req.Key != "" {
+		if err := CheckExecKey(req.Key); err != nil {
+			return Exec{}, err
+		}
+	}
 	var e Exec
-	status, err := c.do(ctx, op, http.MethodPost, execs(leaseID), nil, req, &e, http.StatusCreated)
+	status, err := c.do(ctx, op, http.MethodPost, execs(leaseID), nil, req, &e, http.StatusCreated, http.StatusOK)
 	if err != nil {
 		return Exec{}, err
 	}
 	return e, checkExec(op, status, e)
+}
+
+// execKey is a start's key as qits-system takes it.
+var execKey = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+
+// CheckExecKey refuses a start key qits-system would answer 400: 1 to 128
+// of A-Z, a-z, 0-9, '.', '_' and '-'.
+func CheckExecKey(key string) error {
+	if !execKey.MatchString(key) {
+		return fmt.Errorf("leases: a command's key is 1 to 128 of [A-Za-z0-9._-], not %q", key)
+	}
+	return nil
 }
 
 // ListExecs answers the lease's commands, oldest first, their states read

@@ -27,6 +27,31 @@ func TestStartExecSendsTheCommandAndAnswersIt(t *testing.T) {
 	}
 }
 
+// A start with a key the lease holds answers that command with a 200, and a
+// malformed key is refused before anything is sent.
+func TestStartExecWithAKeyFindsTheFirstStart(t *testing.T) {
+	c, got := fake(t, 200, `{"id":"e1","leaseId":"l1","key":"build.1","state":"EXITED","exitCode":0,"argv":["mvn"],"envKeys":[],"createdAt":"2026-01-01T00:00:00Z"}`)
+	e, err := c.StartExec(t.Context(), "l1", StartExec{Argv: []string{"mvn"}, Key: "build.1"})
+	if err != nil || e.ID != "e1" || e.Key != "build.1" || e.State != ExecExited {
+		t.Fatalf("e = %+v, err = %v", e, err)
+	}
+	if r := (*got)[0]; r.body != `{"argv":["mvn"],"key":"build.1"}` {
+		t.Errorf("sent %+v", r)
+	}
+	c, got = fake(t, 201, anExec)
+	for _, key := range []string{"a b", "a/b", "ü", strings.Repeat("x", 129)} {
+		if _, err := c.StartExec(t.Context(), "l1", StartExec{Argv: []string{"a"}, Key: key}); err == nil || !strings.Contains(err.Error(), "key") {
+			t.Errorf("%q: err = %v", key, err)
+		}
+	}
+	if len(*got) != 0 {
+		t.Errorf("%d requests sent", len(*got))
+	}
+	if err := CheckExecKey(strings.Repeat("x", 128)); err != nil {
+		t.Errorf("err = %v", err)
+	}
+}
+
 // What the client refuses before it asks, and what it refuses after.
 func TestStartExecRefusals(t *testing.T) {
 	c, got := fake(t, 201, anExec)

@@ -79,9 +79,10 @@ const (
 	// An exited step the OOM killer stopped: exit code 137, oomKilled true,
 	// and its step log (qits-3408).
 	ExitedReleaseLease = "an exited release lease"
-	// RunningReleaseLease running one command, mvn -B verify (qits-3601):
-	// the runner reports it RUNNING, cancels it and pages its log. Param
-	// execId.
+	// RunningReleaseLease running one command, mvn -B verify, started with
+	// the key verify-1 (qits-3601): the runner reports it RUNNING, cancels
+	// it and pages its log, and a start with that key answers it (200).
+	// Param execId.
 	ReleaseLeaseRunningACommand = "a release lease running a command"
 	// qits-release's standing release preparer RUNNING on target lab
 	// (qits-3601). Param leaseId is the preparer's lease.

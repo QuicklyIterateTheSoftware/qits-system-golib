@@ -1652,9 +1652,9 @@
             "env": {
               "MAVEN_OPTS": "-Xmx2g"
             },
-            "workdir": "/workspace"
+            "key": "verify-1"
           },
-          "status": 201,
+          "status": 200,
           "file": "a-release-lease-running-a-command/startLeaseExec.json",
           "frozen": {
             "ids": [
@@ -2259,6 +2259,35 @@
             "instants": [
               "$.requestedAt",
               "$.grantedAt",
+              "$.startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "startLeaseExec",
+          "method": "POST",
+          "path": "/system/api/leases/{leaseId}/execs",
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "body": {
+            "script": "mvn -B verify",
+            "env": {
+              "MAVEN_OPTS": "-Xmx2g"
+            },
+            "key": "verify-1"
+          },
+          "status": 201,
+          "file": "a-running-release-lease/startLeaseExec.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.leaseId"
+            ],
+            "instants": [
+              "$.createdAt",
               "$.startedAt"
             ],
             "strings": [],

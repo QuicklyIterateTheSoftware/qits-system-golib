@@ -117,6 +117,8 @@ func TestTheTenantsPacts(t *testing.T) {
 				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
 			// qits-3601: a request's steps as commands in one container, its memory resized in place,
 			// and the standing preparer every request's preparation runs in.
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: StartLeaseExec},
+			// the same start again, with its key: the command it made, 200
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: StartLeaseExec},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: ListLeaseExecs},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: GetLeaseExec},

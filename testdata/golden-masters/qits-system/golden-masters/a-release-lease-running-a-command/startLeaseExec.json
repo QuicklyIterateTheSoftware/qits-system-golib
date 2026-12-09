@@ -1,18 +1,18 @@
 {
-  "id": "00000000-0000-4000-8000-000000000004",
+  "id": "00000000-0000-4000-8000-000000000003",
   "leaseId": "00000000-0000-4000-8000-000000000002",
   "workKey": "rel-rr-1",
   "argv": [
-    "/bin/sh",
-    "-c",
-    "if command -v bash >/dev/null 2>&1; then exec bash -c \"$1\"; fi; exec sh -c \"$1\"",
-    "qits-step",
-    "mvn -B verify"
+    "mvn",
+    "-B",
+    "verify"
   ],
   "envKeys": [
-    "MAVEN_OPTS"
+    "MAVEN_OPTS",
+    "QITS_TOKEN"
   ],
-  "workdir": "/workspace",
+  "workdir": null,
+  "key": "verify-1",
   "state": "RUNNING",
   "exitCode": null,
   "oomKilled": null,

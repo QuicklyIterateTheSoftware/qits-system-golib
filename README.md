@@ -120,7 +120,11 @@ eventstream.Listener{
   `FollowExecLog` read its log by byte cursor, secrets as `***`; the log is
   there while the lease runs. Env values are never stored or shown: reads
   answer `EnvKeys`. At most 4 commands run in a lease (409 `EXEC_LIMIT`,
-  `ErrExecLimit`).
+  `ErrExecLimit`). Give each start a `Key` of your own (`CheckExecKey`): a
+  start repeated with it, after a timeout or a restart, answers the command
+  the first one made (200) instead of starting another. A command runs in
+  `/work/<work key>` by default, in a request's lease as in the preparer, so
+  the worktrees the preparer made there work in both.
 
 - **Memory resized in place** (qits-3601). `ResizeLeaseMemory(ctx, lease, mb)`:
   a smaller size at once, a larger one when the target has room, the lease
