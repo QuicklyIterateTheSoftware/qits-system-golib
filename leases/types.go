@@ -21,6 +21,9 @@ const (
 	// SlotRelease is counted in MB of release memory, not slots: see
 	// CreateLease.ReleaseMemory.
 	SlotRelease SlotType = "RELEASE"
+	// SlotImageBuild is a platform-owned BuildKit build lease counted in MB of
+	// release memory (qits-3379).
+	SlotImageBuild SlotType = "IMAGE_BUILD"
 )
 
 // MB is one unit of release memory: 1 MiB, docker's "m".
@@ -87,6 +90,21 @@ type CreateLease struct {
 	// repository's objects from the node git mirror read-only at
 	// /qits-node-git/<projectId>/<name>.git/objects, when the mirror holds it.
 	Repository *LeaseRepository `json:"repository,omitempty"`
+	// ImageBuild is the structured build specification of an IMAGE_BUILD lease (qits-3379).
+	ImageBuild *ImageBuild `json:"imageBuild,omitempty"`
+}
+
+// ImageBuild is what a platform-owned IMAGE_BUILD lease builds (qits-3379).
+type ImageBuild struct {
+	Worktree      string            `json:"worktree,omitempty"`
+	Context       string            `json:"context,omitempty"`
+	DockerfileDir string            `json:"dockerfileDir,omitempty"`
+	Dockerfile    string            `json:"dockerfile,omitempty"`
+	Target        string            `json:"target,omitempty"`
+	Image         string            `json:"image,omitempty"`
+	Push          bool              `json:"push,omitempty"`
+	OutputDir     string            `json:"outputDir,omitempty"`
+	BuildArgs     map[string]string `json:"buildArgs,omitempty"`
 }
 
 // LeaseRepository names a repository: its project's UUID and its name there.
@@ -190,6 +208,10 @@ type Lease struct {
 	// Repository is the name of the repository a RELEASE lease is for, in
 	// its own project (qits-3545); "" else.
 	Repository string `json:"repository"`
+	// ImageBuild is the build specification of an IMAGE_BUILD lease (qits-3379).
+	ImageBuild *ImageBuild `json:"imageBuild,omitempty"`
+	// Digest is the image digest built/pushed by an IMAGE_BUILD lease (qits-3379).
+	Digest string `json:"digest,omitempty"`
 }
 
 // RolePreparer is the Role of a target's standing release preparer (qits-3601).

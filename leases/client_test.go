@@ -661,3 +661,29 @@ func TestAnOversizedAnswerSaysSo(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestCreateImageBuildLeaseValidatesWorkKeyAndReadsDigest(t *testing.T) {
+	digest := "sha256:" + strings.Repeat("a", 64)
+	c, got := fake(t, 201, `{"id":"l-img","slotType":"IMAGE_BUILD","state":"QUEUED","workKey":"rel-qrels-rr-1","digest":"`+digest+`","imageBuild":{"worktree":"worktrees/fold","context":".","dockerfileDir":"docker"}}`)
+	if _, err := c.CreateLease(t.Context(), CreateLease{
+		SlotType: SlotImageBuild, OwnerRef: "img-1", WorkKey: "ws-1",
+		Spec: LeaseSpec{Image: "img", User: "build"}, ReleaseMemory: ReleaseMB(4000),
+	}); !errors.Is(err, ErrNotAReleaseWorkKey) {
+		t.Fatalf("bad work key err = %v, want ErrNotAReleaseWorkKey", err)
+	}
+	l, err := c.CreateLease(t.Context(), CreateLease{
+		SlotType: SlotImageBuild, OwnerRef: "img-1", WorkKey: "rel-qrels-rr-1",
+		Spec:          LeaseSpec{Image: "img", User: "build"},
+		ReleaseMemory: ReleaseMB(4000),
+		ImageBuild:    &ImageBuild{Worktree: "worktrees/fold", Context: ".", DockerfileDir: "docker", BuildArgs: map[string]string{"QITS_DOMAIN": "example.eu"}},
+	})
+	if err != nil {
+		t.Fatalf("CreateLease: %v", err)
+	}
+	if l.SlotType != SlotImageBuild || l.Digest != digest || l.ImageBuild == nil || l.ImageBuild.Worktree != "worktrees/fold" {
+		t.Fatalf("unexpected lease: %+v", l)
+	}
+	if len(*got) != 1 || !strings.Contains((*got)[0].body, `"slotType":"IMAGE_BUILD"`) || !strings.Contains((*got)[0].body, `"imageBuild":{`) {
+		t.Fatalf("request body missing IMAGE_BUILD fields: %+v", *got)
+	}
+}

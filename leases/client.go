@@ -91,7 +91,7 @@ func origin(raw string) (string, error) {
 // (ErrNotAReleaseWorkKey).
 func (c *Client) CreateLease(ctx context.Context, req CreateLease) (Lease, error) {
 	const op = "create a lease"
-	if req.SlotType == SlotRelease {
+	if req.SlotType == SlotRelease || req.SlotType == SlotImageBuild {
 		if err := CheckReleaseWorkKey(req.WorkKey); err != nil {
 			return Lease{}, err
 		}
