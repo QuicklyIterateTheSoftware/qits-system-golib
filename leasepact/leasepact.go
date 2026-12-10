@@ -84,6 +84,10 @@ const (
 	// it and pages its log, and a start with that key answers it (200).
 	// Param execId.
 	ReleaseLeaseRunningACommand = "a release lease running a command"
+	// ReleaseLeaseRunningACommand after an earlier command, started with
+	// the key verify-0 and EXITED (qits-3545): a listing by the key
+	// verify-1 answers the running command alone. Param execId.
+	ReleaseLeaseRunningACommandAfterAnEndedOne = "a release lease running a command after an ended one"
 	// qits-release's standing release preparer RUNNING on target lab
 	// (qits-3601). Param leaseId is the preparer's lease.
 	StandingReleasePreparer = "a standing release preparer"
@@ -348,6 +352,11 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 		e, err := c.StartExec(ctx, leaseID, req)
 		return err == nil, e.LeaseID, err
 	case ListLeaseExecs:
+		// A recorded ?key= is a lookup by key (qits-3545); without one, the whole list.
+		if key := first(op, "key"); key != "" {
+			_, err := c.FindExecs(ctx, leaseID, key)
+			return err == nil, "", err
+		}
 		_, err := c.ListExecs(ctx, leaseID)
 		return err == nil, "", err
 	case GetLeaseExec:

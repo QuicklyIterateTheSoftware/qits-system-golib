@@ -120,7 +120,8 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: StartLeaseExec},
 			// the same start again, with its key: the command it made, 200
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: StartLeaseExec},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: ListLeaseExecs},
+			// qits-3545: a command is looked up by its key, never by listing the lease's every command
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommandAfterAnEndedOne, Call: ListLeaseExecs},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: GetLeaseExec},
 			{Trigger: contracts.OnEvent("ReleaseRequestEnded"), State: ReleaseLeaseRunningACommand, Call: CancelLeaseExec},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.followLog"), State: ReleaseLeaseRunningACommand, Call: LeaseExecLogPage},

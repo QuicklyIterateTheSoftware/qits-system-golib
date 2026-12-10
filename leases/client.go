@@ -307,9 +307,13 @@ func (c *Client) do(ctx context.Context, op, method, path string, q url.Values, 
 		return 0, &Refused{Op: op, Err: err}
 	}
 	defer res.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer))
+	raw, err := io.ReadAll(io.LimitReader(res.Body, maxAnswer+1))
 	if err != nil {
 		return res.StatusCode, &Refused{Op: op, Status: res.StatusCode, Err: fmt.Errorf("reading the answer: %w", err)}
+	}
+	if len(raw) > maxAnswer {
+		// Cut off, it reads as "unexpected end of JSON input" (qits-3545): say what it is.
+		return res.StatusCode, &Refused{Op: op, Status: res.StatusCode, Err: fmt.Errorf("the answer is larger than %d MiB, the most a call reads", maxAnswer>>20)}
 	}
 	for _, s := range ok {
 		if res.StatusCode == s {

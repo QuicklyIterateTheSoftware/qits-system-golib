@@ -1672,6 +1672,46 @@
       ]
     },
     {
+      "name": "a release lease running a command after an ended one",
+      "slug": "a-release-lease-running-a-command-after-an-ended-one",
+      "params": {
+        "authorization": "Bearer qits_tok_contract-qits-release",
+        "execId": "00000000-0000-4000-8000-000000000003",
+        "leaseId": "00000000-0000-4000-8000-000000000002",
+        "ownerRef": "rr-1-build",
+        "targetId": "00000000-0000-4000-8000-000000000001",
+        "workKey": "rel-rr-1"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listLeaseExecs",
+          "method": "GET",
+          "path": "/system/api/leases/{leaseId}/execs",
+          "query": {
+            "key": "verify-1"
+          },
+          "headers": {
+            "Authorization": "{authorization}"
+          },
+          "status": 200,
+          "file": "a-release-lease-running-a-command-after-an-ended-one/listLeaseExecs.json",
+          "frozen": {
+            "ids": [
+              "$[*].id",
+              "$[*].leaseId"
+            ],
+            "instants": [
+              "$[*].createdAt",
+              "$[*].startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a released slot image",
       "slug": "a-released-slot-image",
       "params": {},

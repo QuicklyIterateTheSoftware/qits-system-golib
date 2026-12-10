@@ -2296,7 +2296,7 @@
       "pending": false,
       "providerStates": [
         {
-          "name": "a release lease running a command",
+          "name": "a release lease running a command after an ended one",
           "params": {
             "authorization": "Bearer qits_tok_contract-qits-release",
             "execId": "00000000-0000-4000-8000-000000000003",
@@ -2346,7 +2346,12 @@
           }
         },
         "method": "GET",
-        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/execs"
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/execs",
+        "query": {
+          "key": [
+            "verify-1"
+          ]
+        }
       },
       "response": {
         "body": {

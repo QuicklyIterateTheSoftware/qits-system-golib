@@ -154,6 +154,30 @@ func (c *Client) ListExecs(ctx context.Context, leaseID string) ([]Exec, error) 
 	return list, err
 }
 
+// FindExecs answers the lease's commands started with key, their states
+// read from the runner (GET /leases/{id}/execs?key=, qits-3545): none or one,
+// as a key is unique in its lease. A preparer runs thousands of commands, so
+// look one up by its key rather than with ListExecs. A qits-system older than
+// the key filter answers every command; FindExecs keeps only key's.
+func (c *Client) FindExecs(ctx context.Context, leaseID, key string) ([]Exec, error) {
+	if err := CheckExecKey(key); err != nil {
+		return nil, err
+	}
+	var list []Exec
+	q := url.Values{"key": {key}}
+	_, err := c.do(ctx, "find command "+key+" of lease "+leaseID, http.MethodGet, execs(leaseID), q, nil, &list, http.StatusOK)
+	if err != nil {
+		return nil, err
+	}
+	found := list[:0]
+	for _, e := range list {
+		if e.Key == key {
+			found = append(found, e)
+		}
+	}
+	return found, nil
+}
+
 // GetExec reads one command, its state from the runner (GET
 // /leases/{id}/execs/{execId}). found is false on a 404.
 func (c *Client) GetExec(ctx context.Context, leaseID, execID string) (e Exec, found bool, err error) {

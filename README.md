@@ -122,7 +122,10 @@ eventstream.Listener{
   answer `EnvKeys`. At most 4 commands run in a lease (409 `EXEC_LIMIT`,
   `ErrExecLimit`). Give each start a `Key` of your own (`CheckExecKey`): a
   start repeated with it, after a timeout or a restart, answers the command
-  the first one made (200) instead of starting another. A command runs in
+  the first one made (200) instead of starting another. `FindExecs(ctx, lease,
+  key)` answers the command of a key (qits-3545): a preparer runs thousands
+  of commands, more than one answer holds, so look one up by its key rather
+  than with `ListExecs`. A command runs in
   `/work/<work key>` by default, in a request's lease as in the preparer, so
   the worktrees the preparer made there work in both.
 

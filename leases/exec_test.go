@@ -85,6 +85,26 @@ func TestListGetAndCancelExecs(t *testing.T) {
 	if err != nil || len(list) != 1 || (*got)[0].path != "/system/api/leases/l1/execs" {
 		t.Errorf("list = %+v, err = %v", list, err)
 	}
+	keyed := func(key string) string { return strings.Replace(anExec, `"id":"e1"`, `"id":"e1","key":"`+key+`"`, 1) }
+	c, got = fake(t, 200, `[`+keyed("verify-1")+`]`)
+	list, err = c.FindExecs(t.Context(), "l1", "verify-1")
+	if err != nil || len(list) != 1 || (*got)[0].path != "/system/api/leases/l1/execs" || (*got)[0].query != "key=verify-1" {
+		t.Errorf("find = %+v, err = %v, sent %+v", list, err, *got)
+	}
+	// a qits-system older than the key filter answers every command: only key's are kept
+	c, _ = fake(t, 200, `[`+keyed("verify-0")+`,`+keyed("verify-1")+`]`)
+	list, err = c.FindExecs(t.Context(), "l1", "verify-1")
+	if err != nil || len(list) != 1 || list[0].Key != "verify-1" {
+		t.Errorf("find on an older qits-system = %+v, err = %v", list, err)
+	}
+	c, _ = fake(t, 200, `[]`)
+	if list, err = c.FindExecs(t.Context(), "l1", "verify-1"); err != nil || len(list) != 0 {
+		t.Errorf("no command of that key = %+v, err = %v", list, err)
+	}
+	c, got = fake(t, 200, `[]`)
+	if _, err = c.FindExecs(t.Context(), "l1", "a b"); err == nil || len(*got) != 0 {
+		t.Errorf("a malformed key is refused before a request: err = %v, sent %d", err, len(*got))
+	}
 	c, got = fake(t, 200, anExec)
 	e, found, err := c.GetExec(t.Context(), "l1", "e1")
 	if err != nil || !found || e.ID != "e1" || (*got)[0].path != "/system/api/leases/l1/execs/e1" {

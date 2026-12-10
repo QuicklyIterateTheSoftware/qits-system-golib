@@ -651,3 +651,13 @@ func TestRefusedSaysWhatWasAsked(t *testing.T) {
 		t.Error("a plain error has a code")
 	}
 }
+
+// An answer larger than the most a call reads is named as such, not as JSON
+// cut off mid-way (qits-3545).
+func TestAnOversizedAnswerSaysSo(t *testing.T) {
+	c, _ := fake(t, 200, `[`+strings.Repeat(" ", maxAnswer)+`]`)
+	_, err := c.ListExecs(t.Context(), "l1")
+	if err == nil || !strings.Contains(err.Error(), "larger than 32 MiB") {
+		t.Errorf("err = %v", err)
+	}
+}
