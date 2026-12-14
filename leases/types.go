@@ -105,6 +105,15 @@ type ImageBuild struct {
 	Push          bool              `json:"push,omitempty"`
 	OutputDir     string            `json:"outputDir,omitempty"`
 	BuildArgs     map[string]string `json:"buildArgs,omitempty"`
+	// Tags are further full image refs the same build pushes beside Image
+	// (qits-3883): one build, one digest, several names. Push only.
+	Tags []string `json:"tags,omitempty"`
+	// CacheFrom is an image ref whose inline layer cache the build imports
+	// (qits-3883); a ref that does not exist yet costs only the cache.
+	CacheFrom string `json:"cacheFrom,omitempty"`
+	// CacheInline exports the build's layer cache inline in the pushed image
+	// (qits-3883): cache metadata in the image config, no extra blobs.
+	CacheInline bool `json:"cacheInline,omitempty"`
 }
 
 // LeaseRepository names a repository: its project's UUID and its name there.
