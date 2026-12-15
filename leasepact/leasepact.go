@@ -91,6 +91,10 @@ const (
 	// qits-release's standing release preparer RUNNING on target lab
 	// (qits-3601). Param leaseId is the preparer's lease.
 	StandingReleasePreparer = "a standing release preparer"
+	// RunningReleaseLease's request isolated (qits-3510): its createLease
+	// sends spec.mountPolicy GIT_READ_ONLY, and its startLeaseExec sends
+	// secretFiles. The target's runner reports releaseIsolation.
+	RunningReleaseLeaseWithReadOnlyGitStore = "a running release lease with a read-only git store"
 )
 
 // Row is one call the service makes through leases.Client.

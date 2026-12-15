@@ -40,5 +40,7 @@
   "releaseMemoryRequested": 9000,
   "memoryLimitBytes": null,
   "role": null,
-  "repository": null
+  "repository": null,
+  "imageBuild": null,
+  "digest": null
 }

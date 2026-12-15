@@ -55,7 +55,9 @@
       "releaseMemoryRequested": null,
       "memoryLimitBytes": null,
       "role": "PREPARER",
-      "repository": null
+      "repository": null,
+      "imageBuild": null,
+      "digest": null
     }
   ]
 }

@@ -145,6 +145,18 @@ eventstream.Listener{
   `EXEC_BUSY`, `ErrExecBusy`), up to 4 at once. `DeleteReleasePreparer` ends
   them all.
 
+- **Release isolation** (qits-3510). `LeaseSpec.MountPolicy:
+  leases.MountPolicyGitReadOnly` mounts a request's git store, `<work
+  key>/git`, read-only at `/workspace/git` and `/work/<work key>/git`; only a
+  RELEASE request's own lease takes it (400 `MOUNT_POLICY_NOT_ALLOWED` on a
+  preparer or another slot type). `StartExec{SecretFiles: true}` hands the
+  variables the runner names secret to the command as files: each is written
+  to `/dev/shm/qits-exec.<exec>/<KEY>` and the command gets `<KEY>_FILE`.
+  Only a runner that reports `releaseIsolation` is sent either: a door that
+  knows the target refuses with 409 `RELEASE_ISOLATION_UNSUPPORTED`, and a
+  lease not yet on a target waits QUEUED, with a detail, until its target's
+  runner reports it. Both are left out of the body when unset.
+
 - **A step's log, page by page** (qits-3408). `LeaseLogPage(ctx, id, after)`
   reads the lines after the RFC 3339 instant `after` ("" from the start), at
   most 1 MiB: `{LeaseID, Text, Truncated, Next}`. Each line starts with
@@ -219,14 +231,16 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of that module at
-qits-system-service's release 2026.1209.201645 (qits-3545); `testdata/pacts` in `leasepact`
+qits-system-service's commit 9d12693 (qits-3510; unreleased when copied); `testdata/pacts` in `leasepact`
 holds the pacts the kit makes for the five tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and
 `ExitedReleaseLease` (an OOM-killed step, with its log page),
-`ReleaseLeaseRunningACommand` (qits-3601: the command calls and a grow) and
-`StandingReleasePreparer` (the preparer calls). The call
+`ReleaseLeaseRunningACommand` (qits-3601: the command calls and a grow),
+`StandingReleasePreparer` (the preparer calls) and
+`RunningReleaseLeaseWithReadOnlyGitStore` (qits-3510: a create with
+`mountPolicy` and a start with `secretFiles`). The call
 `LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.

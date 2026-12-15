@@ -41,7 +41,9 @@
     "releaseMemoryRequested": null,
     "memoryLimitBytes": null,
     "role": null,
-    "repository": null
+    "repository": null,
+    "imageBuild": null,
+    "digest": null
   },
   {
     "id": "00000000-0000-4000-8000-000000000004",
@@ -85,6 +87,8 @@
     "releaseMemoryRequested": null,
     "memoryLimitBytes": null,
     "role": null,
-    "repository": null
+    "repository": null,
+    "imageBuild": null,
+    "digest": null
   }
 ]

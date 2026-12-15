@@ -130,6 +130,10 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: PutReleasePreparer},
 			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: GetReleasePreparer},
 			{Trigger: contracts.OnOperation("stopReleasePreparer"), State: StandingReleasePreparer, Call: DeleteReleasePreparer},
+			// qits-3510: a request's own lease mounts its git store read-only, and its
+			// commands take their secrets as files.
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: CreateLease},
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: StartLeaseExec},
 		}},
 		{"qits-ci-goservice", []Row{
 			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},

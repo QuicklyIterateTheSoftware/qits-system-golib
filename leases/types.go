@@ -136,7 +136,18 @@ type LeaseSpec struct {
 	Env    map[string]string `json:"env,omitempty"`
 	User   string            `json:"user,omitempty"`
 	Limits *Limits           `json:"limits,omitempty"`
+	// MountPolicy is how the runner mounts the lease's work volume
+	// (qits-3510): MountPolicyGitReadOnly or "". Only a RELEASE request's own
+	// lease takes one (else 400 CodeMountPolicyNotAllowed), and only a runner
+	// that reports releaseIsolation is sent one: the lease waits QUEUED until
+	// its target's does, and a door that knows the target refuses with 409
+	// CodeReleaseIsolationUnsupported. "" is left out of the body.
+	MountPolicy string `json:"mountPolicy,omitempty"`
 }
+
+// MountPolicyGitReadOnly mounts the request's git store, <workKey>/git,
+// read-only at /workspace/git and /work/<workKey>/git (qits-3510).
+const MountPolicyGitReadOnly = "GIT_READ_ONLY"
 
 // String prints the spec without its env values.
 func (s LeaseSpec) String() string {
@@ -149,7 +160,11 @@ func (s LeaseSpec) String() string {
 	if s.Limits != nil {
 		limits = fmt.Sprintf("%+v", *s.Limits)
 	}
-	return fmt.Sprintf("LeaseSpec{image=%s env=%v user=%s limits=%s}", s.Image, keys, s.User, limits)
+	mount := ""
+	if s.MountPolicy != "" {
+		mount = " mountPolicy=" + s.MountPolicy
+	}
+	return fmt.Sprintf("LeaseSpec{image=%s env=%v user=%s limits=%s%s}", s.Image, keys, s.User, limits, mount)
 }
 
 // Limits are the container's limits. An unset limit is left out.

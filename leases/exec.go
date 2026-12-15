@@ -51,6 +51,14 @@ type StartExec struct {
 	// a command that never reached its runner (FAILED, no StartedAt) gives
 	// its key up. "": always a new command.
 	Key string `json:"key,omitempty"`
+	// SecretFiles hands the variables the runner names secret (QITS_TOKEN and
+	// the like) to the command as files, never in its environment
+	// (qits-3510): each is written to /dev/shm/qits-exec.<execId>/<KEY>
+	// (0400) and the command gets <KEY>_FILE naming it. Only a runner that
+	// reports releaseIsolation is sent one, else 409
+	// CodeReleaseIsolationUnsupported. false is left out of the body: every
+	// variable in the environment.
+	SecretFiles bool `json:"secretFiles,omitempty"`
 }
 
 // Exec is one command in a RELEASE lease, as qits-system answers it (its

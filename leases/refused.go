@@ -33,6 +33,10 @@ const (
 
 	// qits-3545.
 	CodeRepositoryNotInProject = "REPOSITORY_NOT_IN_PROJECT" // 403: the lease's repository is not of its own project
+
+	// qits-3510.
+	CodeMountPolicyNotAllowed       = "MOUNT_POLICY_NOT_ALLOWED"      // 400: a mountPolicy on a lease that is not a RELEASE request's
+	CodeReleaseIsolationUnsupported = "RELEASE_ISOLATION_UNSUPPORTED" // 409: a mountPolicy or secretFiles, and the target's runner does not report releaseIsolation
 )
 
 // The step log errors and the work key error, for errors.Is. A *Refused
