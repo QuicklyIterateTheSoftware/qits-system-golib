@@ -284,6 +284,28 @@ func (c *Client) ResizeLeaseMemory(ctx context.Context, leaseID string, memoryMB
 	return l, checkLease(op, status, l)
 }
 
+// SetLeasePriority re-ranks a live release lease (PUT
+// /leases/{id}/priority), and with it every live lease of its release
+// request, its rel- work key (qits-3950). Queued work and waiting growths
+// move at once; nothing that runs is stopped, and no lease is made. found
+// is false when qits-system holds no such lease that waits or runs: then
+// there is nothing to re-rank. Refusals: 400; 403 NOT_YOUR_LEASE; 409
+// NOT_A_RELEASE_LEASE.
+func (c *Client) SetLeasePriority(ctx context.Context, leaseID string, priority int) (l Lease, found bool, err error) {
+	op := "re-rank lease " + leaseID
+	body := struct {
+		Priority int `json:"priority"`
+	}{priority}
+	status, err := c.do(ctx, op, http.MethodPut, "/leases/"+url.PathEscape(leaseID)+"/priority", nil, body, &l, http.StatusOK)
+	if isNotFound(err) {
+		return Lease{}, false, nil
+	}
+	if err != nil {
+		return Lease{}, false, err
+	}
+	return l, true, checkLease(op, status, l)
+}
+
 // ReleasePreparer is the release preparers' spec and their leases, one per
 // target that offers release memory (qits-3601).
 type ReleasePreparer struct {

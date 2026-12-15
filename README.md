@@ -136,6 +136,11 @@ eventstream.Listener{
   shrink it after; it is never restarted for it. `MemoryLimitBytes` is what
   the runner applied.
 
+- **A request re-ranked** (qits-3950). `SetLeasePriority(ctx, lease, n)` moves
+  a live release lease, and every live lease of its request, to priority `n`:
+  queued work and waiting growths move at once. It never makes a lease;
+  `found` is false when the lease no longer waits or runs.
+
 - **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.

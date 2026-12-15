@@ -122,6 +122,15 @@ func calls(t *testing.T) []apiCall {
 			},
 		},
 		{
+			name: "SetLeasePriority", method: "PUT", path: "/system/api/leases/" + leaseID + "/priority", status: 200, optional: true,
+			body:   `{"priority":5}`,
+			answer: recordedAnswer(t, "a-running-workspace-lease/getLease.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				l, found, err := c.SetLeasePriority(ctx, leaseID, 5)
+				return found && l.ID == leaseID, err
+			},
+		},
+		{
 			name: "RefreshLease", method: "POST", path: "/system/api/leases/" + leaseID + "/refresh", status: 200,
 			answer: recordedAnswer(t, "a-running-workspace-lease/refreshLease.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
