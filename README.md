@@ -97,6 +97,10 @@ eventstream.Listener{
   _, found, err := system.PurgeWorkVolume(ctx, "rel-rr-1")      // when the request ends
   ```
 
+  `HoldWorkVolumeOn(ctx, key, targetID)` puts a new volume on that target,
+  whatever its load (qits-3964): the owner moves a request that waits on a
+  full node to one with room. An existing volume is answered where it is.
+
   `TargetCapacity(ctx, leases.SlotRelease)` answers MB, not leases.
 
 - **A RELEASE work key is `rel-<request>`** (qits-3408), with something after

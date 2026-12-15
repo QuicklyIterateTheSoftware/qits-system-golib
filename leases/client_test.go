@@ -176,6 +176,14 @@ func calls(t *testing.T) []apiCall {
 			},
 		},
 		{
+			name: "HoldWorkVolumeOn", method: "PUT", path: "/system/api/work-volumes/rel-rr-1", query: "targetId=t-1", status: 201,
+			answer: recordedAnswer(t, "a-target-offering-release-memory/holdWorkVolume.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				v, created, err := c.HoldWorkVolumeOn(ctx, "rel-rr-1", "t-1")
+				return created && v.VolumeName != "", err
+			},
+		},
+		{
 			name: "LeaseLogPage", method: "GET", path: "/system/api/leases/" + leaseID + "/log-page", query: "after=2026-01-01T00%3A00%3A00Z", status: 200,
 			answer: recordedAnswer(t, "an-exited-release-lease/leaseLogPage.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {

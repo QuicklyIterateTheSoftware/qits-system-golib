@@ -34,6 +34,9 @@ const (
 	// qits-3545.
 	CodeRepositoryNotInProject = "REPOSITORY_NOT_IN_PROJECT" // 403: the lease's repository is not of its own project
 
+	// qits-3964.
+	CodeReleaseTargetUnavailable = "RELEASE_TARGET_UNAVAILABLE" // 409: a hold that names a target that is unknown, not available or offers no release memory
+
 	// qits-3510.
 	CodeMountPolicyNotAllowed       = "MOUNT_POLICY_NOT_ALLOWED"      // 400: a mountPolicy on a lease that is not a RELEASE request's
 	CodeReleaseIsolationUnsupported = "RELEASE_ISOLATION_UNSUPPORTED" // 409: a mountPolicy or secretFiles, and the target's runner does not report releaseIsolation

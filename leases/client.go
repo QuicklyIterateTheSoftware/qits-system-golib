@@ -185,11 +185,26 @@ func (c *Client) ReplaceLeaseSpec(ctx context.Context, id string, spec LeaseSpec
 // The work key must be rel-<request>: another is refused before the call,
 // with a *WorkKeyError (ErrNotAReleaseWorkKey).
 func (c *Client) HoldWorkVolume(ctx context.Context, workKey string) (v WorkVolume, created bool, err error) {
+	return c.HoldWorkVolumeOn(ctx, workKey, "")
+}
+
+// HoldWorkVolumeOn is HoldWorkVolume that puts a new volume on targetID
+// (?targetId=, qits-3964), whatever that target's load: the owner moves its
+// work to a target with room. "" places it as HoldWorkVolume does. An
+// existing volume is answered where it is, so compare its TargetID. A
+// target that is unknown, not available or offers no release memory is
+// refused with CodeReleaseTargetUnavailable.
+func (c *Client) HoldWorkVolumeOn(ctx context.Context, workKey, targetID string) (v WorkVolume, created bool, err error) {
 	op := "hold work volume " + workKey
 	if err := CheckReleaseWorkKey(workKey); err != nil {
 		return WorkVolume{}, false, err
 	}
-	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), nil, nil, &v, http.StatusCreated, http.StatusOK)
+	var q url.Values
+	if targetID != "" {
+		op += " on target " + targetID
+		q = url.Values{"targetId": {targetID}}
+	}
+	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), q, nil, &v, http.StatusCreated, http.StatusOK)
 	if err != nil {
 		return WorkVolume{}, false, err
 	}
