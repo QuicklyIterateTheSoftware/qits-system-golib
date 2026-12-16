@@ -319,11 +319,11 @@ func TestASuccessWithoutTheThingAskedForIsRefused(t *testing.T) {
 		run    func(context.Context, *Client) error
 	}{
 		"a create without an id": {201, `{"state":"QUEUED"}`, func(ctx context.Context, c *Client) error {
-			_, err := c.CreateLease(ctx, CreateLease{SlotType: SlotCI, OwnerRef: "r"})
+			_, err := c.CreateLease(ctx, CreateLease{SlotType: SlotWorkspace, OwnerRef: "r"})
 			return err
 		}},
 		"a create without a body": {201, ``, func(ctx context.Context, c *Client) error {
-			_, err := c.CreateLease(ctx, CreateLease{SlotType: SlotCI, OwnerRef: "r"})
+			_, err := c.CreateLease(ctx, CreateLease{SlotType: SlotWorkspace, OwnerRef: "r"})
 			return err
 		}},
 		"a read without an id": {200, `{}`, func(ctx context.Context, c *Client) error {
@@ -475,7 +475,7 @@ func TestALeaseDecodesAsRecorded(t *testing.T) {
 func TestACreateLeavesOutWhatIsNotSet(t *testing.T) {
 	adj := 600
 	full := CreateLease{
-		SlotType: SlotCI, OwnerRef: "run-1", ProjectID: "p", WorkKey: "w", Priority: 3,
+		SlotType: SlotWorkspace, OwnerRef: "run-1", ProjectID: "p", WorkKey: "w", Priority: 3,
 		Spec:        LeaseSpec{Image: "i", Env: map[string]string{"A": "1"}, User: "1001", Limits: &Limits{Memory: "4g", MemorySwap: "8g", CPUs: "2", OOMScoreAdj: &adj}},
 		PinTargetID: "pin", Adopt: &Adopt{Container: "c", Volume: "v"}, AvoidTargetID: "avoid", Builds: true,
 		Repository: &LeaseRepository{ProjectID: "p", Name: "r"},
@@ -484,10 +484,10 @@ func TestACreateLeavesOutWhatIsNotSet(t *testing.T) {
 		req  CreateLease
 		want string
 	}{
-		"bare": {CreateLease{SlotType: SlotCI, OwnerRef: "run-1", Spec: LeaseSpec{Image: "i"}},
-			`{"slotType":"CI","ownerRef":"run-1","priority":0,"spec":{"image":"i"}}`},
+		"bare": {CreateLease{SlotType: SlotWorkspace, OwnerRef: "run-1", Spec: LeaseSpec{Image: "i"}},
+			`{"slotType":"WORKSPACE","ownerRef":"run-1","priority":0,"spec":{"image":"i"}}`},
 		"full": {full,
-			`{"slotType":"CI","ownerRef":"run-1","projectId":"p","workKey":"w","priority":3,"spec":{"image":"i","env":{"A":"1"},"user":"1001","limits":{"memory":"4g","memorySwap":"8g","cpus":"2","oomScoreAdj":600}},"pinTargetId":"pin","adopt":{"container":"c","volume":"v"},"avoidTargetId":"avoid","builds":true,"repository":{"projectId":"p","name":"r"}}`},
+			`{"slotType":"WORKSPACE","ownerRef":"run-1","projectId":"p","workKey":"w","priority":3,"spec":{"image":"i","env":{"A":"1"},"user":"1001","limits":{"memory":"4g","memorySwap":"8g","cpus":"2","oomScoreAdj":600}},"pinTargetId":"pin","adopt":{"container":"c","volume":"v"},"avoidTargetId":"avoid","builds":true,"repository":{"projectId":"p","name":"r"}}`},
 	} {
 		raw, err := json.Marshal(tc.req)
 		if err != nil || string(raw) != tc.want {

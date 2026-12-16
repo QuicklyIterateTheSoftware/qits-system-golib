@@ -135,14 +135,6 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: CreateLease},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: StartLeaseExec},
 		}},
-		{"qits-ci-goservice", []Row{
-			{Trigger: contracts.OnEvent("RunQueued"), State: "no target", Call: CreateLease},
-			{Trigger: contracts.OnSchedule("CiLeases.reconcile"), State: "a queued lease", Call: GetLease},
-			{Trigger: contracts.OnSchedule("CiLeases.reconcile"), State: "a queued lease", Call: ListLeases},
-			{Trigger: contracts.OnOperation("rollRun"), State: "a queued lease", Call: ReplaceLeaseSpec},
-			// The recorded ?reason=never-dialled-back, sent as recorded.
-			{Trigger: contracts.OnSchedule("CiLeases.neverDialledBack"), State: "a running CI lease", Call: EndLease},
-		}},
 	}
 	dir, _ := masters(t)
 	expected, err := filepath.Abs("testdata/pacts")

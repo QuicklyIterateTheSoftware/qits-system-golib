@@ -14,7 +14,6 @@ type SlotType string
 
 // The slot types.
 const (
-	SlotCI        SlotType = "CI"
 	SlotWorkspace SlotType = "WORKSPACE"
 	SlotDesk      SlotType = "DESK"
 	SlotAgent     SlotType = "AGENT"
@@ -63,9 +62,8 @@ type CreateLease struct {
 	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
 	ProjectID string `json:"projectId,omitempty"`
 	// WorkKey names the work volume, kept between leases: ws-<rowId>,
-	// desk-<deskId>, agent-<agentId>, rel-<request>. A CI lease has none; a
-	// RELEASE lease must have one, and it must start with rel-
-	// (CheckReleaseWorkKey).
+	// desk-<deskId>, agent-<agentId>, rel-<request>. A RELEASE lease must
+	// have one, and it must start with rel- (CheckReleaseWorkKey).
 	WorkKey string `json:"workKey,omitempty"`
 	// Priority: higher first. Always sent, 0 by default.
 	Priority int       `json:"priority"`
@@ -301,7 +299,6 @@ type ReleaseMemory struct {
 
 // SlotCounts are slots per type.
 type SlotCounts struct {
-	CI        int `json:"ci"`
 	Workspace int `json:"workspace"`
 	Desk      int `json:"desk"`
 	Agent     int `json:"agent"`
@@ -309,7 +306,6 @@ type SlotCounts struct {
 
 // MaybeSlotCounts are slots per type where nil means none set.
 type MaybeSlotCounts struct {
-	CI        *int `json:"ci"`
 	Workspace *int `json:"workspace"`
 	Desk      *int `json:"desk"`
 	Agent     *int `json:"agent"`

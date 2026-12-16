@@ -10,19 +10,16 @@
     "source": "MEMORY"
   },
   "reservations": {
-    "ci": 1,
     "workspace": 1,
     "desk": 0,
     "agent": 0
   },
   "maximums": {
-    "ci": null,
     "workspace": null,
     "desk": null,
     "agent": null
   },
   "used": {
-    "ci": 0,
     "workspace": 0,
     "desk": 0,
     "agent": 0

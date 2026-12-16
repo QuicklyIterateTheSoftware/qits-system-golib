@@ -35,7 +35,7 @@ func TestALeaseChangeDecodesFieldForField(t *testing.T) {
 
 	// A queued lease, or a publisher older than projectId and targetName: the
 	// absent fields are empty, never a failure.
-	older := `{"leaseId":"l","ownerApp":"qits-ci","ownerRef":"run-1","slotType":"CI","state":"QUEUED","detail":"no target"}`
+	older := `{"leaseId":"l","ownerApp":"qits-workspaces","ownerRef":"17","slotType":"WORKSPACE","state":"QUEUED","detail":"no target"}`
 	got, err = LeaseChanged(frame(NameTargetLeaseChanged, older))
 	if err != nil || got.TargetID != "" || got.ExitCode != nil || got.OOMKills != nil || got.ProjectID != "" || got.TargetName != "" ||
 		got.OOMKilled != nil || got.State != "QUEUED" {
