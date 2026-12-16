@@ -74,9 +74,6 @@ type CreateLease struct {
 	Adopt *Adopt `json:"adopt,omitempty"`
 	// AvoidTargetID: any other target first, this one only when no other can take it.
 	AvoidTargetID string `json:"avoidTargetId,omitempty"`
-	// Builds says the lease sends image builds to the target's shared
-	// builder. qits-system keeps it on a CI lease only.
-	Builds bool `json:"builds,omitempty"`
 	// ReleaseMemory is the MB a RELEASE lease takes from its target's
 	// release memory (ReleaseMB). A RELEASE lease must send it, 0 included;
 	// any other type must not. qits-system sets the container's memory
@@ -185,7 +182,6 @@ type Lease struct {
 	WorkKey       string     `json:"workKey"`
 	PinTargetID   string     `json:"pinTargetId"`
 	AvoidTargetID string     `json:"avoidTargetId"`
-	Builds        bool       `json:"builds"`
 	TargetID      string     `json:"targetId"`
 	Priority      int        `json:"priority"`
 	State         LeaseState `json:"state"`
