@@ -189,12 +189,27 @@ func (c *Client) HoldWorkVolume(ctx context.Context, workKey string) (v WorkVolu
 }
 
 // HoldWorkVolumeOn is HoldWorkVolume that puts a new volume on targetID
-// (?targetId=, qits-3964), whatever that target's load: the owner moves its
-// work to a target with room. "" places it as HoldWorkVolume does. An
-// existing volume is answered where it is, so compare its TargetID. A
-// target that is unknown, not available or offers no release memory is
-// refused with CodeReleaseTargetUnavailable.
+// (?targetId=, qits-3964): the owner moves its work to a target with room.
+// "" places it as HoldWorkVolume does. An existing volume is answered where
+// it is, so compare its TargetID. A target that is unknown, not available,
+// offers no release memory or holds as many requests as it builds at once
+// (qits-4022) is refused with CodeReleaseTargetUnavailable.
 func (c *Client) HoldWorkVolumeOn(ctx context.Context, workKey, targetID string) (v WorkVolume, created bool, err error) {
+	return c.holdWorkVolume(ctx, workKey, targetID, false)
+}
+
+// ForceWorkVolumeOn is HoldWorkVolumeOn (&force=true, qits-4022) that puts
+// a new volume on targetID even when that target holds as many requests as
+// it builds at once: a person moves a request there by name. A target that
+// is unknown, not available or offers no release memory is still refused.
+func (c *Client) ForceWorkVolumeOn(ctx context.Context, workKey, targetID string) (v WorkVolume, created bool, err error) {
+	if targetID == "" {
+		return WorkVolume{}, false, errors.New("leases: a forced hold names its target")
+	}
+	return c.holdWorkVolume(ctx, workKey, targetID, true)
+}
+
+func (c *Client) holdWorkVolume(ctx context.Context, workKey, targetID string, force bool) (v WorkVolume, created bool, err error) {
 	op := "hold work volume " + workKey
 	if err := CheckReleaseWorkKey(workKey); err != nil {
 		return WorkVolume{}, false, err
@@ -203,6 +218,10 @@ func (c *Client) HoldWorkVolumeOn(ctx context.Context, workKey, targetID string)
 	if targetID != "" {
 		op += " on target " + targetID
 		q = url.Values{"targetId": {targetID}}
+		if force {
+			op += " by force"
+			q.Set("force", "true")
+		}
 	}
 	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), q, nil, &v, http.StatusCreated, http.StatusOK)
 	if err != nil {

@@ -184,6 +184,14 @@ func calls(t *testing.T) []apiCall {
 			},
 		},
 		{
+			name: "ForceWorkVolumeOn", method: "PUT", path: "/system/api/work-volumes/rel-rr-1", query: "force=true&targetId=t-1", status: 201,
+			answer: recordedAnswer(t, "a-target-offering-release-memory/holdWorkVolume.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				v, created, err := c.ForceWorkVolumeOn(ctx, "rel-rr-1", "t-1")
+				return created && v.VolumeName != "", err
+			},
+		},
+		{
 			name: "LeaseLogPage", method: "GET", path: "/system/api/leases/" + leaseID + "/log-page", query: "after=2026-01-01T00%3A00%3A00Z", status: 200,
 			answer: recordedAnswer(t, "an-exited-release-lease/leaseLogPage.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
@@ -382,6 +390,24 @@ func TestAHoldOfAHeldVolumeIsNotCreated(t *testing.T) {
 	}
 }
 
+// qits-4022: a named hold at the target's bound is refused; a forced one
+// names its target, and asks nothing without one.
+func TestANamedHoldAtItsBoundIsRefusedAndAForcedOneNamesItsTarget(t *testing.T) {
+	c, got := fake(t, 409, `{"code":"RELEASE_TARGET_UNAVAILABLE","message":"holds as many release requests as it builds at once"}`)
+	if _, _, err := c.HoldWorkVolumeOn(t.Context(), "rel-rr-1", "t-1"); !HasCode(err, CodeReleaseTargetUnavailable) {
+		t.Errorf("err = %v", err)
+	}
+	if _, _, err := c.ForceWorkVolumeOn(t.Context(), "rel-rr-1", ""); err == nil {
+		t.Error("a forced hold without a target was asked")
+	}
+	if _, _, err := c.ForceWorkVolumeOn(t.Context(), "ci-1", "t-1"); !errors.Is(err, ErrNotAReleaseWorkKey) {
+		t.Errorf("err = %v", err)
+	}
+	if n := len(*got); n != 1 {
+		t.Errorf("%d calls, want the one named hold", n)
+	}
+}
+
 // A RELEASE lease and target decode their release memory in MB; other
 // types leave it nil.
 func TestReleaseMemoryDecodesAsRecorded(t *testing.T) {
@@ -417,8 +443,15 @@ func TestReleaseMemoryDecodesAsRecorded(t *testing.T) {
 	if err := json.Unmarshal([]byte(`{"id":"t","releaseMemory":{"total":8000,"used":4000,"free":4000}}`), &offered); err != nil {
 		t.Fatal(err)
 	}
-	if offered.ReleaseMemory == nil || *offered.ReleaseMemory != (ReleaseMemory{8000, 4000, 4000}) {
+	if offered.ReleaseMemory == nil || *offered.ReleaseMemory != (ReleaseMemory{Total: 8000, Used: 4000, Free: 4000}) {
 		t.Fatalf("target = %+v", offered)
+	}
+	// qits-4019: the requests it is given, as qits-system's target view writes them.
+	if err := json.Unmarshal([]byte(`{"id":"t","releaseMemory":{"total":12000,"used":0,"free":12000,"requestsAtOnce":3,"provisioned":2,"requestsFree":1}}`), &offered); err != nil {
+		t.Fatal(err)
+	}
+	if *offered.ReleaseMemory != (ReleaseMemory{Total: 12000, Free: 12000, RequestsAtOnce: 3, Provisioned: 2, RequestsFree: 1}) {
+		t.Fatalf("target = %+v", offered.ReleaseMemory)
 	}
 	if ReleaseMB(4000) == ReleaseMB(4000) || *ReleaseMB(0) != 0 || 8000*MB != 8000<<20 {
 		t.Fatal("ReleaseMB")

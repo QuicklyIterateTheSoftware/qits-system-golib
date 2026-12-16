@@ -97,9 +97,14 @@ eventstream.Listener{
   _, found, err := system.PurgeWorkVolume(ctx, "rel-rr-1")      // when the request ends
   ```
 
-  `HoldWorkVolumeOn(ctx, key, targetID)` puts a new volume on that target,
-  whatever its load (qits-3964): the owner moves a request that waits on a
-  full node to one with room. An existing volume is answered where it is.
+  `HoldWorkVolumeOn(ctx, key, targetID)` puts a new volume on that target
+  (qits-3964): the owner moves a request that waits on a full node to one
+  with room. The target takes it only while it takes one more request, by
+  the check a new request is placed by; at its bound it answers
+  `CodeReleaseTargetUnavailable` (qits-4022). `ForceWorkVolumeOn` puts it
+  there whatever its load: a person's move by name. An existing volume is
+  answered where it is. `Target.ReleaseMemory.RequestsFree` is how many more
+  requests a target takes now (qits-4019).
 
   `TargetCapacity(ctx, leases.SlotRelease)` answers MB, not leases.
 

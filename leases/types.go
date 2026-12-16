@@ -286,11 +286,24 @@ type Target struct {
 }
 
 // ReleaseMemory is a target's release memory in MB: what it offers, what its
-// RELEASE leases take, and what is free.
+// RELEASE leases take, and what is free; and the release requests it is
+// given.
 type ReleaseMemory struct {
 	Total int `json:"total"`
 	Used  int `json:"used"`
 	Free  int `json:"free"`
+	// RequestsAtOnce is how many release requests the target is given at
+	// once (qits-4005): its release memory over a request's size, at most
+	// its cores over release.cores-per-build, at least 1.
+	RequestsAtOnce int `json:"requestsAtOnce"`
+	// Provisioned is how many release requests it holds provisioned now
+	// (qits-4019): the count RequestsAtOnce bounds.
+	Provisioned int `json:"provisioned"`
+	// RequestsFree is how many more release requests placement gives it now
+	// (qits-4019), by the same check that admits one: a request moves only
+	// to a target with one free (qits-4022). Never more than RequestsAtOnce
+	// less Provisioned. 0 from a qits-system before qits-4019.
+	RequestsFree int `json:"requestsFree"`
 }
 
 // SlotCounts are slots per type.
