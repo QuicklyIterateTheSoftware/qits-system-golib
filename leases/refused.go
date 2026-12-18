@@ -37,6 +37,11 @@ const (
 	// qits-3964.
 	CodeReleaseTargetUnavailable = "RELEASE_TARGET_UNAVAILABLE" // 409: a hold that names a target that is unknown, not available or offers no release memory
 
+	// qits-4171.
+	CodeCapabilityUnsupported = "CAPABILITY_UNSUPPORTED" // 409: a hold that names a target reporting a required capability as not true
+	CodeUnknownCapability     = "UNKNOWN_CAPABILITY"     // 400: a required capability qits-system does not know
+	CodeReleaseTargetsBusy    = "RELEASE_TARGETS_BUSY"   // 409: every release target is full, or none reports the required capabilities; ask again later
+
 	// qits-3510.
 	CodeMountPolicyNotAllowed       = "MOUNT_POLICY_NOT_ALLOWED"      // 400: a mountPolicy on a lease that is not a RELEASE request's
 	CodeReleaseIsolationUnsupported = "RELEASE_ISOLATION_UNSUPPORTED" // 409: a mountPolicy or secretFiles, and the target's runner does not report releaseIsolation

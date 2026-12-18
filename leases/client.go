@@ -198,7 +198,33 @@ func (c *Client) HoldWorkVolume(ctx context.Context, workKey string) (v WorkVolu
 // offers no release memory or holds as many requests as it builds at once
 // (qits-4022) is refused with CodeReleaseTargetUnavailable.
 func (c *Client) HoldWorkVolumeOn(ctx context.Context, workKey, targetID string) (v WorkVolume, created bool, err error) {
-	return c.holdWorkVolume(ctx, workKey, targetID, false)
+	return c.holdWorkVolume(ctx, workKey, targetID, false, nil)
+}
+
+// HoldWorkVolumeRequiring is HoldWorkVolume for a request whose leases need
+// capabilities (?requires=, qits-4171): a new volume goes only on a target
+// that reports every one. requires holds values of Capabilities; another, or
+// one named twice, is refused before the call. Empty sends nothing, as
+// HoldWorkVolume. No connected target that reports them is CodeReleaseTargetsBusy,
+// the waiting reason in the Message ("Waits for a target with kvm ...").
+func (c *Client) HoldWorkVolumeRequiring(ctx context.Context, workKey string, requires []string) (v WorkVolume, created bool, err error) {
+	return c.HoldWorkVolumeOnRequiring(ctx, workKey, "", requires)
+}
+
+// HoldWorkVolumeOnRequiring is HoldWorkVolumeOn with requires, as
+// HoldWorkVolumeRequiring. A named target that reports a required capability
+// as not true is refused with CodeCapabilityUnsupported.
+func (c *Client) HoldWorkVolumeOnRequiring(ctx context.Context, workKey, targetID string, requires []string) (v WorkVolume, created bool, err error) {
+	return c.holdWorkVolume(ctx, workKey, targetID, false, requires)
+}
+
+// ForceWorkVolumeOnRequiring is ForceWorkVolumeOn with requires, as
+// HoldWorkVolumeRequiring.
+func (c *Client) ForceWorkVolumeOnRequiring(ctx context.Context, workKey, targetID string, requires []string) (v WorkVolume, created bool, err error) {
+	if targetID == "" {
+		return WorkVolume{}, false, errors.New("leases: a forced hold names its target")
+	}
+	return c.holdWorkVolume(ctx, workKey, targetID, true, requires)
 }
 
 // ForceWorkVolumeOn is HoldWorkVolumeOn (&force=true, qits-4022) that puts
@@ -209,22 +235,29 @@ func (c *Client) ForceWorkVolumeOn(ctx context.Context, workKey, targetID string
 	if targetID == "" {
 		return WorkVolume{}, false, errors.New("leases: a forced hold names its target")
 	}
-	return c.holdWorkVolume(ctx, workKey, targetID, true)
+	return c.holdWorkVolume(ctx, workKey, targetID, true, nil)
 }
 
-func (c *Client) holdWorkVolume(ctx context.Context, workKey, targetID string, force bool) (v WorkVolume, created bool, err error) {
+func (c *Client) holdWorkVolume(ctx context.Context, workKey, targetID string, force bool, requires []string) (v WorkVolume, created bool, err error) {
 	op := "hold work volume " + workKey
 	if err := CheckReleaseWorkKey(workKey); err != nil {
 		return WorkVolume{}, false, err
 	}
-	var q url.Values
+	if err := ValidateRequires(requires); err != nil {
+		return WorkVolume{}, false, err
+	}
+	q := url.Values{}
 	if targetID != "" {
 		op += " on target " + targetID
-		q = url.Values{"targetId": {targetID}}
+		q.Set("targetId", targetID)
 		if force {
 			op += " by force"
 			q.Set("force", "true")
 		}
+	}
+	if len(requires) > 0 {
+		op += " requiring " + strings.Join(requires, ",")
+		q["requires"] = requires
 	}
 	status, err := c.do(ctx, op, http.MethodPut, "/work-volumes/"+url.PathEscape(workKey), q, nil, &v, http.StatusCreated, http.StatusOK)
 	if err != nil {
