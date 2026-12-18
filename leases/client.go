@@ -96,6 +96,9 @@ func (c *Client) CreateLease(ctx context.Context, req CreateLease) (Lease, error
 			return Lease{}, err
 		}
 	}
+	if err := ValidateRequires(req.Requires); err != nil {
+		return Lease{}, err
+	}
 	var l Lease
 	status, err := c.do(ctx, op, http.MethodPost, "/leases", nil, req, &l, http.StatusCreated, http.StatusOK)
 	if err != nil {

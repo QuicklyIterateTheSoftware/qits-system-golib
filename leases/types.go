@@ -3,6 +3,7 @@ package leases
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -87,6 +88,27 @@ type CreateLease struct {
 	Repository *LeaseRepository `json:"repository,omitempty"`
 	// ImageBuild is the structured build specification of an IMAGE_BUILD lease (qits-3379).
 	ImageBuild *ImageBuild `json:"imageBuild,omitempty"`
+	// Requires are the capabilities the lease's target must report
+	// (qits-2407); each is one of Capabilities. Empty is left out.
+	Requires []string `json:"requires,omitempty"`
+}
+
+// Capabilities is the closed set of values CreateLease.Requires may hold.
+var Capabilities = []string{"kvm"}
+
+// ValidateRequires refuses a value outside Capabilities, or one named twice.
+func ValidateRequires(req []string) error {
+	seen := make(map[string]bool, len(req))
+	for _, v := range req {
+		if !slices.Contains(Capabilities, v) {
+			return fmt.Errorf("unknown capability %q (known: %s)", v, strings.Join(Capabilities, ", "))
+		}
+		if seen[v] {
+			return fmt.Errorf("duplicate capability %q in requires (known: %s)", v, strings.Join(Capabilities, ", "))
+		}
+		seen[v] = true
+	}
+	return nil
 }
 
 // ImageBuild is what a platform-owned IMAGE_BUILD lease builds (qits-3379).
@@ -283,6 +305,9 @@ type Target struct {
 	// ReleaseMemory is the release memory the target offers; nil when it
 	// offers none.
 	ReleaseMemory *ReleaseMemory `json:"releaseMemory"`
+	// Capabilities is what the runner's hello reported (qits-2407), e.g.
+	// {"kvm": true}; left out when none.
+	Capabilities map[string]any `json:"capabilities,omitempty"`
 }
 
 // ReleaseMemory is a target's release memory in MB: what it offers, what its
