@@ -63,7 +63,7 @@ const (
 
 // The provider states qits-system records for the WORKSPACE tenant, and the
 // target states every tenant reads. The other tenants' states are named the
-// same way: "a queued agent lease", "a running desk lease".
+// same way: "a running desk lease".
 const (
 	QueuedWorkspaceLease      = "a queued workspace lease"
 	RunningWorkspaceLease     = "a running workspace lease"

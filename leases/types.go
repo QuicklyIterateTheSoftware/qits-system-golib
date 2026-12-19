@@ -17,7 +17,6 @@ type SlotType string
 const (
 	SlotWorkspace SlotType = "WORKSPACE"
 	SlotDesk      SlotType = "DESK"
-	SlotAgent     SlotType = "AGENT"
 	// SlotRelease is counted in MB of release memory, not slots: see
 	// CreateLease.ReleaseMemory.
 	SlotRelease SlotType = "RELEASE"
@@ -63,7 +62,7 @@ type CreateLease struct {
 	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
 	ProjectID string `json:"projectId,omitempty"`
 	// WorkKey names the work volume, kept between leases: ws-<rowId>,
-	// desk-<deskId>, agent-<agentId>, rel-<request>. A RELEASE lease must
+	// desk-<deskId>, rel-<request>. A RELEASE lease must
 	// have one, and it must start with rel- (CheckReleaseWorkKey).
 	WorkKey string `json:"workKey,omitempty"`
 	// Priority: higher first. Always sent, 0 by default.
@@ -335,14 +334,12 @@ type ReleaseMemory struct {
 type SlotCounts struct {
 	Workspace int `json:"workspace"`
 	Desk      int `json:"desk"`
-	Agent     int `json:"agent"`
 }
 
 // MaybeSlotCounts are slots per type where nil means none set.
 type MaybeSlotCounts struct {
 	Workspace *int `json:"workspace"`
 	Desk      *int `json:"desk"`
-	Agent     *int `json:"agent"`
 }
 
 // Login is a target's sign-in per harness: PRESENT, ABSENT or UNKNOWN, and

@@ -57,10 +57,9 @@ var (
 	sweep     = contracts.OnSchedule("StaleResolverSweep.sweep")
 	logins    = contracts.OnSchedule("TargetLoginEvents.reconcile")
 	create    = contracts.OnOperation("createWorkspace")
-	roll      = contracts.OnSchedule("AgentSpecRoll.roll")
 )
 
-// The four tenants' pacts: every call of the leases client, in the states
+// The three tenants' pacts: every call of the leases client, in the states
 // qits-system records for each, made through the real client against a pact
 // mock server. The pacts the kit writes are committed in testdata/pacts;
 // QITS_GOLDEN_UPDATE=true rewrites them.
@@ -83,14 +82,6 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: remove, State: UnusedWorkspaceWorkVolume, Call: PurgeWorkVolume},
 			{Trigger: logins, State: DeclaredTarget, Call: ListTargets},
 			{Trigger: create, State: ConnectedTargetWithLeases, Call: TargetCapacity},
-		}},
-		{"qits-agents-goservice", []Row{
-			{Trigger: contracts.OnOperation("startAgent"), State: "a queued agent lease", Call: CreateLease},
-			{Trigger: contracts.OnOperation("startAgent"), State: "a running agent lease", Call: GetLease},
-			{Trigger: contracts.OnSchedule("AgentLeaseSweep.sweep"), State: "a queued agent lease", Call: ListLeases},
-			{Trigger: roll, State: "a running agent lease", Call: ReplaceLeaseSpec},
-			{Trigger: roll, State: "a running agent lease", Call: RefreshLease},
-			{Trigger: contracts.OnOperation("stopAgent"), State: "a queued agent lease", Call: EndLease},
 		}},
 		{"qits-projects-goservice", []Row{
 			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: CreateLease},

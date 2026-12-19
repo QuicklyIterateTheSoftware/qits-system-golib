@@ -1,8 +1,8 @@
 # qits-system-golib
 
 The Go client for qits-system's lease APIs, so a Go service does not write
-its own. It is the Go side of the four Java copies in qits-workspaces, qits-ci,
-qits-agents and qits-projects (epic qits-3328).
+its own. It is the Go side of the three Java copies in qits-workspaces, qits-ci
+and qits-projects (epic qits-3328).
 
 | Package | What it is |
 | --- | --- |
@@ -246,7 +246,7 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of that module at
 qits-system-service's commit 9d12693 (qits-3510; unreleased when copied), with the CI slot type taken out (qits-4010); `testdata/pacts` in `leasepact`
-holds the pacts the kit makes for the four tenants.
+holds the pacts the kit makes for the three tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and
