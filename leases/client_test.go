@@ -212,7 +212,7 @@ func calls(t *testing.T) []apiCall {
 			answer: recordedAnswer(t, "a-connected-target-with-leases/getTargetCapacity.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
 				capacity, err := c.TargetCapacity(ctx, SlotWorkspace)
-				return capacity.Grantable == 2, err
+				return capacity.Grantable == 4, err
 			},
 		},
 	}
@@ -422,7 +422,7 @@ func TestReleaseMemoryDecodesAsRecorded(t *testing.T) {
 	if err := json.Unmarshal([]byte(recordedAnswer(t, "a-queued-release-lease/createLease.json")), &checkout); err != nil {
 		t.Fatal(err)
 	}
-	if checkout.ReleaseMemory == nil || *checkout.ReleaseMemory != 0 || checkout.Spec.Limits.Memory != "1g" {
+	if checkout.ReleaseMemory == nil || *checkout.ReleaseMemory != 0 || checkout.Spec.Limits.Memory != "128m" {
 		t.Fatalf("checkout = %+v", checkout)
 	}
 	var capacity Capacity

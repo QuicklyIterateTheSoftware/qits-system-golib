@@ -11,18 +11,15 @@
   },
   "reservations": {
     "workspace": 0,
-    "desk": 0,
-    "agent": 0
+    "desk": 0
   },
   "maximums": {
     "workspace": null,
-    "desk": null,
-    "agent": null
+    "desk": null
   },
   "used": {
     "workspace": 0,
-    "desk": 0,
-    "agent": 0
+    "desk": 0
   },
   "login": {
     "claude": "UNKNOWN",
@@ -44,6 +41,17 @@
   "runnerVersion": "frozen-token-1",
   "hostname": "node-1",
   "engineId": "ENGINE-1",
+  "capabilities": {
+    "arch": "amd64",
+    "buildkit": true,
+    "credentialVolume": "qits-system-runner-dot-claude-00000000",
+    "docker": true,
+    "engineId": "ENGINE-1",
+    "hostname": "node-1",
+    "os": "linux",
+    "releaseIsolation": true,
+    "slots": 4
+  },
   "registered": true,
   "registeredAt": "2026-01-01T00:00:00Z",
   "lastSeenAt": "2026-01-01T00:00:00Z",
@@ -83,5 +91,17 @@
     }
   },
   "releaseMemory": null,
-  "unstartedLease": null
+  "unstartedLease": null,
+  "maintenance": {
+    "active": false,
+    "kind": null,
+    "reason": null,
+    "startedAt": null,
+    "until": null,
+    "startedBy": null,
+    "leases": null,
+    "scheduleId": null
+  },
+  "maintenanceWindow": null,
+  "maintenanceSchedules": []
 }

@@ -1,6 +1,7 @@
 {
   "formatVersion": 1,
   "provider": "qits-system",
+  "publishesRecorded": true,
   "states": [
     {
       "name": "a connected target",
@@ -62,6 +63,41 @@
             "strings": [],
             "listFilteredTo": null
           }
+        },
+        {
+          "operationId": "setTargetMaintenance",
+          "method": "POST",
+          "path": "/system/api/targets/{targetId}/maintenance",
+          "body": {
+            "until": "2099-01-01T00:00:00Z",
+            "reason": "kernel upgrade",
+            "leases": "DRAIN"
+          },
+          "status": 200,
+          "file": "a-connected-target/setTargetMaintenance.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt",
+              "$.maintenance.startedAt",
+              "$.maintenance.until",
+              "$.maintenanceWindow.startsAt",
+              "$.maintenanceWindow.until",
+              "$.maintenanceWindow.setAt"
+            ],
+            "strings": [
+              "$.runnerVersion"
+            ],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "TargetMaintenanceStarted"
+          ]
         },
         {
           "operationId": "startTargetSignIn",
@@ -401,6 +437,7 @@
           "frozen": {
             "ids": [
               "$[*].id",
+              "$[*].ownerRef",
               "$[*].targetId"
             ],
             "instants": [
@@ -408,7 +445,9 @@
               "$[*].grantedAt",
               "$[*].startedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$[*].ownerRef"
+            ],
             "listFilteredTo": null
           }
         },
@@ -457,7 +496,10 @@
             "instants": [],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetDeleted"
+          ]
         },
         {
           "operationId": "getTarget",
@@ -778,163 +820,6 @@
       ]
     },
     {
-      "name": "a queued agent lease",
-      "slug": "a-queued-agent-lease",
-      "params": {
-        "authorization": "Bearer qits_tok_contract-qits-agents",
-        "leaseId": "00000000-0000-4000-8000-000000000002",
-        "ownerRef": "00000000-0000-4000-8000-000000000003",
-        "workKey": "agent-00000000-0000-4000-8000-000000000003"
-      },
-      "dependsOn": [],
-      "operations": [
-        {
-          "operationId": "createLease",
-          "method": "POST",
-          "path": "/system/api/leases",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "body": {
-            "slotType": "AGENT",
-            "ownerRef": "00000000-0000-4000-8000-000000000004",
-            "workKey": "agent-00000000-0000-4000-8000-000000000004",
-            "priority": 0,
-            "spec": {
-              "image": "registry.qits.wohlben.eu/qits/agent:2026.1",
-              "env": {
-                "QITS_TOKEN": "qits_tok_lease"
-              },
-              "user": "1000",
-              "limits": {
-                "memory": "8g"
-              }
-            }
-          },
-          "status": 201,
-          "file": "a-queued-agent-lease/createLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef"
-            ],
-            "instants": [
-              "$.requestedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "endLease",
-          "method": "DELETE",
-          "path": "/system/api/leases/{leaseId}",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-queued-agent-lease/endLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef"
-            ],
-            "instants": [
-              "$.requestedAt",
-              "$.endedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "getLease",
-          "method": "GET",
-          "path": "/system/api/leases/{leaseId}",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-queued-agent-lease/getLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef"
-            ],
-            "instants": [
-              "$.requestedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "listLeases",
-          "method": "GET",
-          "path": "/system/api/leases",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-queued-agent-lease/listLeases.json",
-          "frozen": {
-            "ids": [
-              "$[*].id",
-              "$[*].ownerRef"
-            ],
-            "instants": [
-              "$[*].requestedAt"
-            ],
-            "strings": [
-              "$[*].workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "replaceLeaseSpec",
-          "method": "PUT",
-          "path": "/system/api/leases/{leaseId}/spec",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "body": {
-            "spec": {
-              "image": "registry.qits.wohlben.eu/qits/agent:2026.1",
-              "env": {
-                "QITS_TOKEN": "qits_tok_lease"
-              },
-              "user": "1000",
-              "limits": {
-                "memory": "8g"
-              }
-            }
-          },
-          "status": 200,
-          "file": "a-queued-agent-lease/replaceLeaseSpec.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef"
-            ],
-            "instants": [
-              "$.requestedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        }
-      ]
-    },
-    {
       "name": "a queued desk lease",
       "slug": "a-queued-desk-lease",
       "params": {
@@ -982,7 +867,10 @@
               "$.workKey"
             ],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "endLease",
@@ -1006,7 +894,10 @@
               "$.workKey"
             ],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -1087,7 +978,10 @@
               "$.workKey"
             ],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         }
       ]
     },
@@ -1137,7 +1031,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "endLease",
@@ -1158,7 +1055,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -1230,7 +1130,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         }
       ]
     },
@@ -1279,7 +1182,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "endLease",
@@ -1300,7 +1206,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -1372,7 +1281,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         }
       ]
     },
@@ -1469,7 +1381,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetExecChanged"
+          ]
         },
         {
           "operationId": "getLeaseExec",
@@ -1560,7 +1475,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "startLeaseExec",
@@ -1692,162 +1610,6 @@
       ]
     },
     {
-      "name": "a running agent lease",
-      "slug": "a-running-agent-lease",
-      "params": {
-        "authorization": "Bearer qits_tok_contract-qits-agents",
-        "leaseId": "00000000-0000-4000-8000-000000000002",
-        "ownerRef": "00000000-0000-4000-8000-000000000003",
-        "targetId": "00000000-0000-4000-8000-000000000001",
-        "workKey": "agent-00000000-0000-4000-8000-000000000003"
-      },
-      "dependsOn": [],
-      "operations": [
-        {
-          "operationId": "endLease",
-          "method": "DELETE",
-          "path": "/system/api/leases/{leaseId}",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-running-agent-lease/endLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef",
-              "$.targetId"
-            ],
-            "instants": [
-              "$.requestedAt",
-              "$.grantedAt",
-              "$.startedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "getLease",
-          "method": "GET",
-          "path": "/system/api/leases/{leaseId}",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-running-agent-lease/getLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef",
-              "$.targetId"
-            ],
-            "instants": [
-              "$.requestedAt",
-              "$.grantedAt",
-              "$.startedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "listLeases",
-          "method": "GET",
-          "path": "/system/api/leases",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-running-agent-lease/listLeases.json",
-          "frozen": {
-            "ids": [
-              "$[*].id",
-              "$[*].ownerRef",
-              "$[*].targetId"
-            ],
-            "instants": [
-              "$[*].requestedAt",
-              "$[*].grantedAt",
-              "$[*].startedAt"
-            ],
-            "strings": [
-              "$[*].workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "refreshLease",
-          "method": "POST",
-          "path": "/system/api/leases/{leaseId}/refresh",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 200,
-          "file": "a-running-agent-lease/refreshLease.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef",
-              "$.targetId"
-            ],
-            "instants": [
-              "$.requestedAt",
-              "$.grantedAt",
-              "$.startedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "replaceLeaseSpec",
-          "method": "PUT",
-          "path": "/system/api/leases/{leaseId}/spec",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "body": {
-            "spec": {
-              "image": "registry.qits.wohlben.eu/qits/agent:2026.1",
-              "env": {
-                "QITS_TOKEN": "qits_tok_lease"
-              },
-              "user": "1000",
-              "limits": {
-                "memory": "8g"
-              }
-            }
-          },
-          "status": 200,
-          "file": "a-running-agent-lease/replaceLeaseSpec.json",
-          "frozen": {
-            "ids": [
-              "$.id",
-              "$.ownerRef",
-              "$.targetId"
-            ],
-            "instants": [
-              "$.requestedAt",
-              "$.grantedAt",
-              "$.startedAt"
-            ],
-            "strings": [
-              "$.workKey"
-            ],
-            "listFilteredTo": null
-          }
-        }
-      ]
-    },
-    {
       "name": "a running desk lease",
       "slug": "a-running-desk-lease",
       "params": {
@@ -1883,7 +1645,10 @@
               "$.workKey"
             ],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -2036,7 +1801,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -2187,7 +1955,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "startLeaseExec",
@@ -2265,7 +2036,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -2354,7 +2128,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -2710,7 +2487,10 @@
               "$.leases[*].ownerRef"
             ],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getReleasePreparer",
@@ -3077,6 +2857,125 @@
       ]
     },
     {
+      "name": "a target in maintenance",
+      "slug": "a-target-in-maintenance",
+      "params": {
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "addTargetMaintenanceSchedule",
+          "method": "POST",
+          "path": "/system/api/targets/{targetId}/maintenance/schedules",
+          "body": {
+            "days": [
+              "SATURDAY",
+              "SUNDAY"
+            ],
+            "start": "22:00",
+            "end": "06:00",
+            "zone": "Europe/Berlin",
+            "reason": "nightly backups"
+          },
+          "status": 201,
+          "file": "a-target-in-maintenance/addTargetMaintenanceSchedule.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.createdAt",
+              "$.nextStartsAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "clearTargetMaintenance",
+          "method": "DELETE",
+          "path": "/system/api/targets/{targetId}/maintenance",
+          "status": 200,
+          "file": "a-target-in-maintenance/clearTargetMaintenance.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerVersion"
+            ],
+            "listFilteredTo": null
+          },
+          "publishes": [
+            "TargetMaintenanceEnded"
+          ]
+        },
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}",
+          "status": 200,
+          "file": "a-target-in-maintenance/getTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt",
+              "$.maintenance.startedAt",
+              "$.maintenanceWindow.startsAt",
+              "$.maintenanceWindow.setAt"
+            ],
+            "strings": [
+              "$.runnerVersion"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "getTargetCapacity",
+          "method": "GET",
+          "path": "/system/api/targets/capacity",
+          "query": {
+            "slotType": "WORKSPACE"
+          },
+          "status": 200,
+          "file": "a-target-in-maintenance/getTargetCapacity.json",
+          "frozen": {
+            "ids": [
+              "$.targets[*].id"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listTargetMaintenanceSchedules",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}/maintenance/schedules",
+          "status": 200,
+          "file": "a-target-in-maintenance/listTargetMaintenanceSchedules.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a target keeping a node mirror",
       "slug": "a-target-keeping-a-node-mirror",
       "params": {
@@ -3372,6 +3271,33 @@
       ]
     },
     {
+      "name": "a target reporting its usage",
+      "slug": "a-target-reporting-its-usage",
+      "params": {
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTargetsUsage",
+          "method": "GET",
+          "path": "/system/api/targets/usage",
+          "status": 200,
+          "file": "a-target-reporting-its-usage/getTargetsUsage.json",
+          "frozen": {
+            "ids": [
+              "$.targets[*].id"
+            ],
+            "instants": [
+              "$.targets[*].sampledAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a target sized by its memory",
       "slug": "a-target-sized-by-its-memory",
       "params": {
@@ -3441,6 +3367,104 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a target with a maintenance schedule",
+      "slug": "a-target-with-a-maintenance-schedule",
+      "params": {
+        "scheduleId": "00000000-0000-4000-8000-000000000003",
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}",
+          "status": 200,
+          "file": "a-target-with-a-maintenance-schedule/getTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id",
+              "$.maintenanceSchedules[*].id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt",
+              "$.maintenance.startedAt",
+              "$.maintenanceWindow.startsAt",
+              "$.maintenanceWindow.setAt",
+              "$.maintenanceSchedules[*].createdAt",
+              "$.maintenanceSchedules[*].nextStartsAt"
+            ],
+            "strings": [
+              "$.runnerVersion"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listTargetMaintenanceSchedules",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}/maintenance/schedules",
+          "status": 200,
+          "file": "a-target-with-a-maintenance-schedule/listTargetMaintenanceSchedules.json",
+          "frozen": {
+            "ids": [
+              "$[*].id"
+            ],
+            "instants": [
+              "$[*].createdAt",
+              "$[*].nextStartsAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listTargets",
+          "method": "GET",
+          "path": "/system/api/targets",
+          "status": 200,
+          "file": "a-target-with-a-maintenance-schedule/listTargets.json",
+          "frozen": {
+            "ids": [
+              "$[*].id",
+              "$[*].maintenanceSchedules[*].id"
+            ],
+            "instants": [
+              "$[*].connectedSince",
+              "$[*].registeredAt",
+              "$[*].lastSeenAt",
+              "$[*].createdAt",
+              "$[*].maintenance.startedAt",
+              "$[*].maintenanceWindow.startsAt",
+              "$[*].maintenanceWindow.setAt",
+              "$[*].maintenanceSchedules[*].createdAt",
+              "$[*].maintenanceSchedules[*].nextStartsAt"
+            ],
+            "strings": [
+              "$[*].runnerVersion"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "removeTargetMaintenanceSchedule",
+          "method": "DELETE",
+          "path": "/system/api/targets/{targetId}/maintenance/schedules/{scheduleId}",
+          "status": 204,
+          "file": "a-target-with-a-maintenance-schedule/removeTargetMaintenanceSchedule.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
             "strings": [],
             "listFilteredTo": null
           }
@@ -3892,7 +3916,10 @@
             ],
             "strings": [],
             "listFilteredTo": null
-          }
+          },
+          "publishes": [
+            "TargetLeaseChanged"
+          ]
         },
         {
           "operationId": "getLease",
@@ -4053,82 +4080,6 @@
             ],
             "strings": [
               "$.installLine"
-            ],
-            "listFilteredTo": null
-          }
-        }
-      ]
-    },
-    {
-      "name": "an unused agent work volume",
-      "slug": "an-unused-agent-work-volume",
-      "params": {
-        "authorization": "Bearer qits_tok_contract-qits-agents",
-        "leaseId": "00000000-0000-4000-8000-000000000002",
-        "ownerApp": "qits-agents",
-        "ownerRef": "00000000-0000-4000-8000-000000000003",
-        "targetId": "00000000-0000-4000-8000-000000000001",
-        "workKey": "agent-00000000-0000-4000-8000-000000000003"
-      },
-      "dependsOn": [],
-      "operations": [
-        {
-          "operationId": "listWorkVolumes",
-          "method": "GET",
-          "path": "/system/api/work-volumes",
-          "status": 200,
-          "file": "an-unused-agent-work-volume/listWorkVolumes.json",
-          "frozen": {
-            "ids": [
-              "$[*].targetId"
-            ],
-            "instants": [],
-            "strings": [
-              "$[*].workKey",
-              "$[*].volumeName"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "purgeWorkVolume",
-          "method": "DELETE",
-          "path": "/system/api/work-volumes/{workKey}",
-          "headers": {
-            "Authorization": "{authorization}"
-          },
-          "status": 202,
-          "file": "an-unused-agent-work-volume/purgeWorkVolume.json",
-          "frozen": {
-            "ids": [
-              "$.targetId"
-            ],
-            "instants": [
-              "$.purgeRequestedAt"
-            ],
-            "strings": [
-              "$.workKey",
-              "$.volumeName"
-            ],
-            "listFilteredTo": null
-          }
-        },
-        {
-          "operationId": "purgeWorkVolumeAsOperator",
-          "method": "DELETE",
-          "path": "/system/api/work-volumes/{ownerApp}/{workKey}",
-          "status": 202,
-          "file": "an-unused-agent-work-volume/purgeWorkVolumeAsOperator.json",
-          "frozen": {
-            "ids": [
-              "$.targetId"
-            ],
-            "instants": [
-              "$.purgeRequestedAt"
-            ],
-            "strings": [
-              "$.workKey",
-              "$.volumeName"
             ],
             "listFilteredTo": null
           }
@@ -4322,7 +4273,9 @@
     {
       "name": "no target",
       "slug": "no-target",
-      "params": {},
+      "params": {
+        "authorization": "Bearer qits_tok_contract-qits-ci"
+      },
       "dependsOn": [],
       "operations": [
         {
