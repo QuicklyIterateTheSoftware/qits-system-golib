@@ -299,3 +299,30 @@ func TestASignInFrameWithoutItsIdHarnessCodeOrAKnownStateIsMalformed(t *testing.
 		t.Errorf("a sign-in code prints its code: %s", s)
 	}
 }
+
+func TestTheNodesCpuAndIoPressureAreWrittenOnlyWhenSetAndReadWhenPresent(t *testing.T) {
+	enc := func(n protocol.NodeMemory) string {
+		b, err := protocol.Encode(protocol.Inventory{Leases: []protocol.LeaseReport{}, Volumes: []string{}, Node: &n})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	cpu, io, load := 1.5, 37.0, 3.5
+	without := enc(protocol.NodeMemory{CPULoad1: &load})
+	if strings.Contains(without, "Pressure") || !strings.Contains(without, `"cpuLoad1":3.5}`) {
+		t.Errorf("without the pressures: %s", without)
+	}
+	with := enc(protocol.NodeMemory{CPULoad1: &load, CPUPressureSomeAvg10: &cpu, IOPressureFullAvg60: &io})
+	if !strings.Contains(with, `"cpuLoad1":3.5,"cpuPressureSomeAvg10":1.5,"ioPressureFullAvg60":37.0}`) {
+		t.Errorf("with the pressures: %s", with)
+	}
+	n := decode(t, with).(protocol.Inventory).Node
+	if n.CPUPressureSomeAvg10 == nil || *n.CPUPressureSomeAvg10 != 1.5 || n.IOPressureFullAvg60 == nil || *n.IOPressureFullAvg60 != 37 {
+		t.Errorf("decoded: %+v", n)
+	}
+	old := decode(t, without).(protocol.Inventory).Node
+	if old.CPUPressureSomeAvg10 != nil || old.IOPressureFullAvg60 != nil {
+		t.Errorf("a node without them reads as nil: %+v", old)
+	}
+}

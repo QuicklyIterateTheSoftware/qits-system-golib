@@ -408,6 +408,10 @@ type NodeMemory struct {
 	MemoryPressureFullAvg300 *float64
 	CPUCount                 *int
 	CPULoad1                 *float64
+	// CPUPressureSomeAvg10 and IOPressureFullAvg60 are the node's PSI shares, 0-100
+	// (qits-4386); nil where the kernel has no PSI.
+	CPUPressureSomeAvg10 *float64
+	IOPressureFullAvg60  *float64
 }
 
 // Usage is the node's live CPU, memory and disk use (qits-3963, "usage"); each

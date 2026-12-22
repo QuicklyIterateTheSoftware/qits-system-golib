@@ -219,7 +219,9 @@ func encode(frame Frame) *object {
 				putPresent("swapFreeBytes", n.SwapFreeBytes).
 				putPresent("memoryPressureFullAvg300", n.MemoryPressureFullAvg300).
 				putPresent("cpuCount", n.CPUCount).
-				putPresent("cpuLoad1", n.CPULoad1))
+				putPresent("cpuLoad1", n.CPULoad1).
+				putPresent("cpuPressureSomeAvg10", n.CPUPressureSomeAvg10).
+				putPresent("ioPressureFullAvg60", n.IOPressureFullAvg60))
 		}
 	case Usage:
 		m.putPresent("cpuBusyPercent", f.CPUBusyPercent).
@@ -1059,6 +1061,8 @@ func decodeInventory(o *object) Frame {
 			MemoryPressureFullAvg300: double(n, "memoryPressureFullAvg300"),
 			CPUCount:                 integer(n, "cpuCount"),
 			CPULoad1:                 double(n, "cpuLoad1"),
+			CPUPressureSomeAvg10:     double(n, "cpuPressureSomeAvg10"),
+			IOPressureFullAvg60:      double(n, "ioPressureFullAvg60"),
 		}
 	}
 	return inv
