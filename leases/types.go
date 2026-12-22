@@ -94,7 +94,9 @@ type CreateLease struct {
 	// (qits-2407); each is one of Capabilities. Empty is left out.
 	Requires []string `json:"requires,omitempty"`
 	// Holder is the person an ADHOC lease is for (qits-4754): the sub of their
-	// token, not their user name. An ADHOC lease must name one; any other type must not.
+	// token, not their user name. An ADHOC lease must name one; any other type
+	// must not. Its Spec takes no MountPolicy, and its image must name the
+	// platform's own registry.
 	Holder string `json:"holder,omitempty"`
 }
 

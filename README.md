@@ -158,6 +158,9 @@ eventstream.Listener{
   person's token calls `ClaimLease(ctx, id, Claim{Claimant, Host})`, which
   alone answers the unredacted spec, and then `ReportLease(ctx, id,
   Report{Claimant, State})` again and again while the container runs.
+  - Only the token the person got by signing in works, not one of an agent, a
+    desk or a service. `Env` goes to the container only; the CLI adds no mount,
+    privilege or network because of the spec.
   - The answer is `StateEnding`: stop the container, report `StateEnded`.
   - `CodeLeaseEnded` (410): the lease is over; stop, or ask for a new one.
   - No report for 10 minutes ends the lease.

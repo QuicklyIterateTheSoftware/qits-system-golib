@@ -17,7 +17,10 @@ type Claim struct {
 }
 
 // ClaimedLease is a claimed ADHOC lease with its spec, unredacted: its env
-// carries secrets.
+// carries secrets. The spec holds an image of the platform's own registry, env,
+// user and limits, and nothing else. Give Env to the container as its
+// environment only, never to the docker client's own, and add no mount,
+// privilege, device or network because of anything in the spec.
 type ClaimedLease struct {
 	Lease Lease     `json:"lease"`
 	Spec  LeaseSpec `json:"spec"`
@@ -36,8 +39,9 @@ type Report struct {
 }
 
 // ClaimLease claims an ADHOC lease and gets its spec (POST
-// /leases/{id}/claim). Only the lease's holder may, with their own token: a
-// service's bearer is refused with CodeNotYourLease. The same claimant may
+// /leases/{id}/claim). Only the lease's holder may, with the token they
+// got by signing in: a token of a service, an agent or a desk, or one exchanged
+// for the holder, is refused with CodeNotYourLease (or for its role). The same claimant may
 // claim again while the lease is GRANTED or RUNNING and gets the same answer.
 //
 // Refusals: CodeLeaseClaimed (another installation has it), CodeLeaseEnding,
