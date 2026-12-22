@@ -78,6 +78,7 @@ type apiCall struct {
 	status   int    // qits-system's success status
 	answer   string // qits-system's success answer
 	optional bool   // a 404 is found = false, not a refusal
+	missing  string // what qits-system's 404 says; "" is the lease's
 	run      func(ctx context.Context, c *Client) (found bool, err error)
 }
 
@@ -149,7 +150,8 @@ func calls(t *testing.T) []apiCall {
 		},
 		{
 			name: "PurgeWorkVolume", method: "DELETE", path: "/system/api/work-volumes/ws-17", status: 202, optional: true,
-			answer: recordedAnswer(t, "an-unused-workspace-work-volume/purgeWorkVolume.json"),
+			missing: "No work volume ws-17",
+			answer:  recordedAnswer(t, "an-unused-workspace-work-volume/purgeWorkVolume.json"),
 			run: func(ctx context.Context, c *Client) (bool, error) {
 				v, found, err := c.PurgeWorkVolume(ctx, "ws-17")
 				return found && v.VolumeName != "", err
@@ -281,7 +283,11 @@ func TestEveryCallInEveryAnswerClass(t *testing.T) {
 				}
 			})
 			t.Run("not found", func(t *testing.T) {
-				c, _ := fake(t, 404, `{"code":null,"message":"No lease"}`)
+				missing := call.missing
+				if missing == "" {
+					missing = "No lease " + leaseID
+				}
+				c, _ := fake(t, 404, `{"code":null,"message":"`+missing+`"}`)
 				found, err := call.run(t.Context(), c)
 				if found {
 					t.Fatal("found")
@@ -315,6 +321,66 @@ func TestEveryCallInEveryAnswerClass(t *testing.T) {
 				}
 			})
 		})
+	}
+}
+
+// A read, an end and a purge answer found = false only for a 404 that names the
+// thing as missing: by its code, or, from a qits-system that sends none, by
+// its exact sentence. A caller ends what it holds on that answer, so any other
+// 404 (a wrong path's, a proxy's) is a refusal (qits-4385).
+func TestOnlyA404ThatNamesTheThingIsNotFound(t *testing.T) {
+	type get = func(context.Context, *Client) (bool, error)
+	purge := get(func(ctx context.Context, c *Client) (bool, error) {
+		_, found, err := c.PurgeWorkVolume(ctx, "ws-17")
+		return found, err
+	})
+	for name, tc := range map[string]struct {
+		run                    get
+		code, sentence, others string
+	}{
+		"GetLease": {func(ctx context.Context, c *Client) (bool, error) {
+			_, found, err := c.GetLease(ctx, leaseID)
+			return found, err
+		}, CodeNoSuchLease, "No lease " + leaseID, CodeNoSuchWorkVolume},
+		"EndLease": {func(ctx context.Context, c *Client) (bool, error) {
+			_, found, err := c.EndLease(ctx, leaseID, "done")
+			return found, err
+		}, CodeNoSuchLease, "No lease " + leaseID, CodeNoSuchWorkVolume},
+		"PurgeWorkVolume": {purge, CodeNoSuchWorkVolume, "No work volume ws-17", CodeNoSuchLease},
+	} {
+		for _, body := range []string{
+			`{"code":"` + tc.code + `","message":"` + tc.sentence + `"}`,
+			`{"code":"` + tc.code + `","message":"reworded"}`,
+			`{"code":"` + tc.code + `"}`,
+			`{"code":null,"message":"` + tc.sentence + `"}`,
+			`{"message":"` + tc.sentence + `"}`,
+		} {
+			c, _ := fake(t, 404, body)
+			if found, err := tc.run(t.Context(), c); found || err != nil {
+				t.Errorf("%s %s: found = %v, err = %v, want not found", name, body, found, err)
+			}
+		}
+		for _, body := range []string{
+			``,
+			"404 page not found\n",
+			`<html><body>` + tc.sentence + `</body></html>`,
+			`{"message":"Not Found"}`,
+			`{"message":"No lease"}`,
+			`{"message":"` + tc.sentence + ` that waits or runs"}`,
+			`{"message":"` + tc.sentence + `0"}`,
+			`{"code":"` + tc.others + `","message":"` + tc.sentence + `"}`,
+			`{"code":7,"message":"` + tc.sentence + `"}`,
+		} {
+			c, _ := fake(t, 404, body)
+			found, err := tc.run(t.Context(), c)
+			if r, ok := AsRefused(err); found || !ok || r.Status != 404 {
+				t.Errorf("%s %q: found = %v, err = %v, want a refusal", name, body, found, err)
+			}
+		}
+		c, _ := fake(t, 409, `{"code":"`+tc.code+`","message":"`+tc.sentence+`"}`)
+		if _, err := tc.run(t.Context(), c); err == nil {
+			t.Errorf("%s: a 409 is no missing thing", name)
+		}
 	}
 }
 

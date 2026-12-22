@@ -71,7 +71,7 @@ eventstream.Listener{
   | Answer | Result |
   | --- | --- |
   | 2xx | the value |
-  | 404 to `GetLease`, `EndLease`, `PurgeWorkVolume` | `found = false`, no error |
+  | 404 to `GetLease`, `EndLease` with `NO_SUCH_LEASE`, to `PurgeWorkVolume` with `NO_SUCH_WORK_VOLUME`; without a code, the exact sentence (`No lease <id>`, `No work volume <key>`) | `found = false`, no error |
   | another status | `*Refused` with `Status`, `Code`, `Message` (qits-system's `{code, message}`) |
   | no answer | `*Refused` with `Status` 0 (`Unreachable()`) and the transport error |
   | a 2xx that cannot be read, or names no lease | `*Refused` with the status and the decoding error |
@@ -247,7 +247,7 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of that module at
-qits-system-service's commit 9d12693 (qits-3510; unreleased when copied), with the CI slot type taken out (qits-4010); `testdata/pacts` in `leasepact`
+qits-system-service's commit 9d12693 (qits-3510; unreleased when copied), with the CI slot type taken out (qits-4010) and the two states of qits-4385 added from `v0.20261222.90719`; `testdata/pacts` in `leasepact`
 holds the pacts the kit makes for the three tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
@@ -260,6 +260,12 @@ The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.
+
+What is not there (qits-4385): `NoSuchLease` (`GetLease`, `EndLease`) and
+`NoSuchWorkVolume` (`PurgeWorkVolume`). Without `Reads`, a row in a state whose
+recorded answer is a refusal binds its `code` to the recorded value and its
+`message` by type. A consumer gets no such row by itself: it adds one, and needs
+the golden masters `v0.20261222.90719` or newer for it.
 
 ## protocol
 
