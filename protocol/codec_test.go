@@ -1,0 +1,301 @@
+package protocol_test
+
+import (
+	"errors"
+	"reflect"
+	"strings"
+	"testing"
+
+	"qits.wohlben.eu/qits-system-golib/protocol"
+)
+
+const r1 = "6f1e2d3c-4b5a-4968-8776-655443322110"
+
+func decode(t *testing.T, text string) protocol.Frame {
+	t.Helper()
+	f, err := protocol.Decode([]byte(text))
+	if err != nil {
+		t.Fatalf("decode %s: %v", text, err)
+	}
+	return f
+}
+
+func reason(t *testing.T, text string) protocol.Reason {
+	t.Helper()
+	_, err := protocol.Decode([]byte(text))
+	var d *protocol.DecodeError
+	if !errors.As(err, &d) {
+		t.Fatalf("decode %s: want a *DecodeError, got %v", text, err)
+	}
+	return d.Reason
+}
+
+func TestATypeNobodyKnowsIsUnknownAndAFrameWithoutOneIsMissingIt(t *testing.T) {
+	if got := reason(t, `{"type":"prune","all":true}`); got != protocol.ReasonUnknownType {
+		t.Errorf("unknown type: %s", got)
+	}
+	if !protocol.IsUnknownType(func() error { _, err := protocol.Decode([]byte(`{"type":"x"}`)); return err }()) {
+		t.Error("IsUnknownType is false for an unknown type")
+	}
+	for _, text := range []string{`{}`, `{"type":null}`} {
+		if got := reason(t, text); got != protocol.ReasonMissingType {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+	for _, text := range []string{`not json`, `[1]`, `{"type":"heartbeat"} {}`} {
+		if got := reason(t, text); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+}
+
+func TestUnknownFieldsAreIgnoredAndEitherBoxForANumberIsFine(t *testing.T) {
+	f := decode(t, `{"type":"docker","priority":7,"requestId":"`+r1+`","op":"LOGS","name":"c","tail":5000.0}`)
+	d := f.(protocol.Docker)
+	if d.Tail == nil || *d.Tail != 5000 {
+		t.Errorf("tail %v", d.Tail)
+	}
+	r := decode(t, `{"type":"docker-result","requestId":"`+r1+`","status":"OK","exitCode":3}`).(protocol.DockerResult)
+	if r.Body != "" || *r.ExitCode != 3 {
+		t.Errorf("an absent body is empty: %+v", r)
+	}
+}
+
+func TestARequestIdIsAUuidReadAsJavaReadsItAndWrittenCanonical(t *testing.T) {
+	d := decode(t, `{"type":"docker","requestId":"6F1E2D3C-4B5A-4968-8776-655443322110","op":"DISK_USAGE"}`).(protocol.Docker)
+	if d.RequestID != r1 {
+		t.Errorf("requestId %s", d.RequestID)
+	}
+	d = decode(t, `{"type":"docker","requestId":"1-2-3-4-5","op":"DISK_USAGE"}`).(protocol.Docker)
+	if d.RequestID != "00000001-0002-0003-0004-000000000005" {
+		t.Errorf("requestId %s", d.RequestID)
+	}
+	for _, text := range []string{
+		`{"type":"docker","op":"LIST_CONTAINERS"}`,
+		`{"type":"docker","requestId":"req-1","op":"LIST_CONTAINERS"}`,
+		`{"type":"docker","requestId":"` + r1 + `"}`,
+		`{"type":"docker","requestId":"` + r1 + `","op":"PRUNE"}`,
+		`{"type":"docker","requestId":"` + r1 + `","op":"LOGS","tail":"x"}`,
+		`{"type":"docker-result","status":"OK","body":""}`,
+		`{"type":"docker-result","requestId":"` + r1 + `"}`,
+		`{"type":"docker-result","requestId":"` + r1 + `","status":"MAYBE"}`,
+	} {
+		if got := reason(t, text); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+	if _, err := protocol.Encode(protocol.Docker{RequestID: "req-1", Op: protocol.DockerStop}); err == nil {
+		t.Error("a docker frame without a uuid encodes")
+	}
+}
+
+func TestAnEstateOrInventoryWithoutItsListIsMalformedNeverEmpty(t *testing.T) {
+	for _, text := range []string{
+		`{"type":"estate","purges":[]}`,
+		`{"type":"inventory","volumes":[]}`,
+		`{"type":"inventory","leases":[]}`,
+		`{"type":"estate","leases":[null]}`,
+	} {
+		if got := reason(t, text); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+	e := decode(t, `{"type":"estate","leases":[]}`).(protocol.Estate)
+	if e.Purges == nil || len(e.Purges) != 0 || e.HostCleanup != nil {
+		t.Errorf("absent purges are empty and hostCleanup nil: %+v", e)
+	}
+}
+
+func TestLeasesOfTheRemovedCiAndAgentSlotTypesAreDroppedFromTheEstate(t *testing.T) {
+	e := decode(t, `{"type":"estate","leases":[`+
+		`{"leaseId":"a","slotType":"CI","desired":"RUNNING"},`+
+		`{"leaseId":"b","slotType":"AGENT","desired":"RUNNING"},`+
+		`{"leaseId":"c","slotType":"DESK","desired":"ENDED"}]}`).(protocol.Estate)
+	if len(e.Leases) != 1 || e.Leases[0].LeaseID != "c" {
+		t.Errorf("leases %+v", e.Leases)
+	}
+	if got := reason(t, `{"type":"estate","leases":[{"leaseId":"a","slotType":"BUILD","desired":"ENDED"}]}`); got != protocol.ReasonMalformed {
+		t.Errorf("another unknown slot type: %s", got)
+	}
+}
+
+func TestAMissingLeaseTypeDesiredSpecHashOrImageIsMalformed(t *testing.T) {
+	spec := `"spec":{"image":"i","env":{},"user":null,"limits":{}}`
+	for _, lease := range []string{
+		`{"slotType":"DESK","desired":"ENDED"}`,
+		`{"leaseId":" ","slotType":"DESK","desired":"ENDED"}`,
+		`{"leaseId":"a","desired":"ENDED"}`,
+		`{"leaseId":"a","slotType":"DESK"}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"PAUSED"}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h"}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING",` + spec + `}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":" "}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h",` + spec + `,"generation":-1}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","mountPolicy":"NONE"}}`,
+		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"tags":["x"]}}`,
+		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"worktree":"../x"}}`,
+		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"push":true}}`,
+	} {
+		if got := reason(t, `{"type":"estate","leases":[`+lease+`]}`); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", lease, got)
+		}
+	}
+	// An ended entry needs no spec, and its blank memory and role are none.
+	e := decode(t, `{"type":"estate","leases":[{"leaseId":"a","slotType":"DESK","desired":"ENDED","memory":"","role":" "}]}`).(protocol.Estate)
+	if e.Leases[0].Memory != nil || e.Leases[0].Role != nil {
+		t.Errorf("blank memory or role kept: %+v", e.Leases[0])
+	}
+}
+
+func TestARepositoryThisVersionCannotReadIsReadAsNoneAndTheEstateStands(t *testing.T) {
+	for _, repo := range []string{`"x"`, `{"projectId":1,"name":"n"}`, `{"projectId":"p"}`, `{"projectId":"p","name":"n.git"}`, `{"projectId":"../p","name":"n"}`} {
+		e := decode(t, `{"type":"estate","leases":[{"leaseId":"a","slotType":"RELEASE","desired":"ENDED","repository":`+repo+`}]}`).(protocol.Estate)
+		if e.Leases[0].Repository != nil {
+			t.Errorf("%s read as %+v", repo, e.Leases[0].Repository)
+		}
+	}
+	if _, err := protocol.Encode(protocol.Estate{Leases: []protocol.LeaseEntry{{LeaseID: "a", SlotType: protocol.SlotRelease,
+		Desired: protocol.DesiredEnded, Repository: &protocol.LeaseRepository{ProjectID: "p", Name: "n.git"}}}}); err == nil {
+		t.Error("an unreadable repository encodes")
+	}
+}
+
+func TestTheTolerantEnumsReadAnUnknownValueAsTheSafeOne(t *testing.T) {
+	l := decode(t, `{"type":"loginState","claude":"present","kimi":"MAYBE"}`).(protocol.LoginState)
+	if l.Claude != protocol.LoginUnknown || l.Kimi != protocol.LoginUnknown {
+		t.Errorf("login presences %+v", l)
+	}
+	r := decode(t, `{"type":"retire","reason":"x","kind":"EXPLODED"}`).(protocol.Retire)
+	if r.Kind != protocol.RetireSuperseded {
+		t.Errorf("kind %s", r.Kind)
+	}
+}
+
+func TestASecretFilesThatIsNoBooleanIsMalformed(t *testing.T) {
+	base := `{"type":"exec","requestId":"` + r1 + `","op":"START","leaseId":"l","execId":"e","argv":["x"]`
+	for _, v := range []string{`"true"`, `1`, `"yes"`} {
+		if got := reason(t, base+`,"secretFiles":`+v+`}`); got != protocol.ReasonMalformed {
+			t.Errorf("secretFiles %s: %s", v, got)
+		}
+	}
+	e := decode(t, base+`,"secretFiles":false,"secretEnv":"yes"}`).(protocol.Exec)
+	if e.SecretFiles || e.SecretEnv != nil {
+		t.Errorf("%+v", e)
+	}
+	for _, text := range []string{
+		`{"type":"exec","requestId":"` + r1 + `","op":"START","leaseId":"l","execId":"e"}`,
+		`{"type":"exec","requestId":"` + r1 + `","op":"LOG_PAGE","leaseId":"l"}`,
+		`{"type":"exec","requestId":"` + r1 + `","op":"LOG_PAGE","leaseId":"l","execId":"e","offset":-1}`,
+		`{"type":"exec","requestId":"` + r1 + `","op":"STATES"}`,
+	} {
+		if got := reason(t, text); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+}
+
+func TestTheAckExtensionsAreReadAsTheRunnerReadsThem(t *testing.T) {
+	a := decode(t, `{"type":"ack","capabilityVersion":1,"slots":"x","slotImages":{"workspace":"w","desk":"d","ci":"c","agent":"a"},`+
+		`"nodeMirror":{"git":false,"image":"ignored"},"nodeMirrorResets":{"git":2.0},"builderMemory":0}`).(protocol.Ack)
+	if a.Slots != 0 || a.AdoptedLeases != nil || a.RegistryMirrors != nil || a.BuilderMemory != nil {
+		t.Errorf("%+v", a)
+	}
+	if !reflect.DeepEqual(*a.NodeMirror, protocol.NodeMirror{}) || a.NodeMirrorResets.Git != 2 {
+		t.Errorf("mirror %+v resets %+v", a.NodeMirror, a.NodeMirrorResets)
+	}
+	for _, ext := range []string{
+		`"builderMemory":1.5`, `"builderMemory":-1`, `"builderMemory":"8000"`,
+		`"nodeMirror":{"git":"true"}`, `"nodeMirrorResets":{"git":1.5}`, `"nodeMirrorResets":{"images":-1}`,
+		`"slotImages":"w"`, `"registryMirrors":[]`,
+	} {
+		if got := reason(t, `{"type":"ack","capabilityVersion":1,"slots":1,`+ext+`}`); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", ext, got)
+		}
+	}
+	if s := (protocol.NodeMirror{Git: true, ClientSecret: protocol.Ptr("s3cr3t")}).String(); strings.Contains(s, "s3cr3t") {
+		t.Errorf("a node mirror prints its secret: %s", s)
+	}
+}
+
+func TestAnInventorysNodeThatIsNoObjectIsNoneAndItsDigestIsTrimmed(t *testing.T) {
+	inv := decode(t, `{"type":"inventory","leases":[{"leaseId":"l","state":"EXITED","digest":"  sha256:ab \n"},`+
+		`{"leaseId":"m","state":"EXITED","digest":"  "}],"volumes":[],"node":[1]}`).(protocol.Inventory)
+	if inv.Node != nil || *inv.Leases[0].Digest != "sha256:ab" || inv.Leases[1].Digest != nil {
+		t.Errorf("%+v", inv)
+	}
+	if got := reason(t, `{"type":"inventory","leases":[],"volumes":[],"node":{"cpuCount":"16"}}`); got != protocol.ReasonMalformed {
+		t.Errorf("a node fact that is no number: %s", got)
+	}
+}
+
+func TestStringsAreEscapedAsJacksonEscapesThem(t *testing.T) {
+	got, err := protocol.Encode(protocol.SignIn{SignInID: "<&> é", Harness: "a\"b\\c\td\x01"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := `{"type":"signIn","signInId":"<&>` + " é" + `","harness":"a\"b\\c\td\u0001"}`
+	if string(got) != want {
+		t.Errorf("got %s\nwant %s", got, want)
+	}
+}
+
+func TestNumbersAreWrittenAsJavaWritesThem(t *testing.T) {
+	for in, want := range map[float64]string{
+		0: "0.0", 2: "2.0", 37.5: "37.5", 0.001: "0.001", 0.0001: "1.0E-4", 1e7: "1.0E7",
+		9999999.5: "9999999.5", 12345678.9: "1.23456789E7", -3.25: "-3.25", 1e21: "1.0E21",
+	} {
+		got, err := protocol.Encode(protocol.Usage{CPUBusyPercent: protocol.Ptr(in)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if w := `{"type":"usage","cpuBusyPercent":` + want + `}`; string(got) != w {
+			t.Errorf("%v: got %s want %s", in, got, w)
+		}
+	}
+	// A whole number sent where an int is read is cut as Java's (int) cut it.
+	u := decode(t, `{"type":"usage","cpuCount":16.9,"memoryTotalBytes":1e3}`).(protocol.Usage)
+	if *u.CPUCount != 16 || *u.MemoryTotalBytes != 1000 {
+		t.Errorf("%+v", u)
+	}
+	// A check's data keeps its numbers as Java reads and writes them.
+	h := decode(t, `{"type":"healthChecked","ok":true,"checks":[{"name":"n","ok":true,"data":{"b":1e3,"a":[1,0.5]}}]}`)
+	got, _ := protocol.Encode(h)
+	if want := `{"type":"healthChecked","ok":true,"detail":null,"checks":[{"name":"n","ok":true,"detail":null,"data":{"a":[1,0.5],"b":1000.0}}]}`; string(got) != want {
+		t.Errorf("got %s\nwant %s", got, want)
+	}
+}
+
+func TestAHelloIsReadAsTheHostReadsIt(t *testing.T) {
+	h := decode(t, `{"type":"hello","runnerVersion":"v","capabilityVersion":1,"slots":2,`+
+		`"capabilities":{"docker":true,"arch":"amd64","os":"linux","labels":{"x":"y"},"slots":2,"future":1},"heldLeases":["a",null]}`).(protocol.Hello)
+	if !reflect.DeepEqual(h.HeldLeases, []string{"a", ""}) || h.Capabilities.KVM || h.Capabilities.EngineID != nil {
+		t.Errorf("%+v %+v", h, h.Capabilities)
+	}
+	if got := reason(t, `{"type":"hello","capabilities":{"labels":[]}}`); got != protocol.ReasonMalformed {
+		t.Errorf("labels that are no object: %s", got)
+	}
+	if got := reason(t, `{"type":"hello","capabilities":"x"}`); got != protocol.ReasonMalformed {
+		t.Errorf("capabilities that are no object: %s", got)
+	}
+}
+
+func TestASignInFrameWithoutItsIdHarnessCodeOrAKnownStateIsMalformed(t *testing.T) {
+	const s1 = "0b9c7a3e-5d1f-4e2a-9b8c-7d6e5f4a3b2c"
+	for _, text := range []string{
+		`{"type":"signIn","harness":"claude"}`,
+		`{"type":"signIn","signInId":"` + s1 + `"}`,
+		`{"type":"signInCode","signInId":"` + s1 + `"}`,
+		`{"type":"signInCode","code":"abc"}`,
+		`{"type":"signInCancel"}`,
+		`{"type":"signInProgress","signInId":"` + s1 + `"}`,
+		`{"type":"signInProgress","signInId":"` + s1 + `","state":"WAITING"}`,
+		`{"type":"signInProgress","state":"STARTING"}`,
+	} {
+		if got := reason(t, text); got != protocol.ReasonMalformed {
+			t.Errorf("%s: %s", text, got)
+		}
+	}
+	if s := (protocol.SignInCode{SignInID: s1, Code: "secret-code"}).String(); strings.Contains(s, "secret-code") {
+		t.Errorf("a sign-in code prints its code: %s", s)
+	}
+}

@@ -29,6 +29,14 @@ when the ci-slot image moves, never above it. `leasepact` links libpact_ffi
   `LeaseSpec.String` prints keys only.
 - **Lease placement only.** No admin or DIRECT placement, and nothing about
   qits-containers or Docker (owner ruling, epic qits-3328).
+  The one exception is `protocol`, the target runner's wire (qits-4294): it
+  carries the runner's docker frames as the Java codec spells them, and
+  never runs docker.
+- **`protocol` follows the Java codec**, and `protocol/goldenframes/frames/`
+  is a copy of qits-system-runner-daemon's
+  `system-runner-protocol/src/test/resources/golden-frames/`: the two must stay
+  identical. Regenerate them there (`-Dgolden.update=true`), copy them here,
+  and run `go test ./protocol/...`.
 - **`leasepact` is test-only.** It links pact-go (CGO); never import it from
   code a binary links.
 - **Golden masters.** `testdata/golden-masters/qits-system` is a copy of

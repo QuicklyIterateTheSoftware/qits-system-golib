@@ -9,6 +9,8 @@ and qits-projects (epic qits-3328).
 | `leases` | The client: create, list, read, end, refresh and roll a lease; read a RELEASE step's log; hold and purge a work volume; list the targets and their capacity. |
 | `targetevents` | The events `TargetLeaseChanged` and `TargetLoginChanged`, decoded from an eventstream `Frame`. |
 | `leasepact` | For tests only: the consumer pact with qits-system, built from qits-system's golden masters, and the guard entry. |
+| `protocol` | The target runner's control-socket wire (qits-4294): every frame in both directions as a typed Go value, and `Encode`/`Decode`, spelled byte for byte as the Java codec spells them. |
+| `protocol/goldenframes` | The golden frames, one JSON file per frame variant, embedded as `goldenframes.FS`: a copy of qits-system-runner-daemon's, which the Java codec writes. |
 
 Build and test: `go vet ./... && go test ./...` with the ci-slot image's Go.
 `leasepact` links libpact_ffi 0.5.x through qits-integrations-golib's
@@ -258,6 +260,36 @@ The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.
+
+## protocol
+
+What a Go target runner, and qits-system, import to speak the runner's
+control socket (`wss://system.qits.<d>/system/targets/socket`):
+
+```go
+data, err := protocol.Encode(protocol.Estate{Leases: leases, HostCleanup: protocol.Ptr(protocol.HostCleanupOwn)})
+frame, err := protocol.Decode(data)          // *protocol.DecodeError: MISSING_TYPE, UNKNOWN_TYPE or MALFORMED
+switch f := frame.(type) {
+case protocol.Docker:   // f.Op, f.GC for GC_IMAGES / GC_VOLUMES / GC_BUILD_CACHE
+case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
+}
+```
+
+- **The Java codec is the authority.** qits-runner-protocol's `RunnerCodec`
+  (the lifecycle frames), qits-system-runner-protocol's `SystemRunnerCodec`
+  (the target frames) and its `SystemRunnerAck`/`SystemRunnerCapabilities`
+  (the Ack and Hello extensions). Field names, key order, what is left out
+  while null, enum spellings, number formats and what is refused follow them;
+  the package doc says how.
+- **The golden frames** in `protocol/goldenframes/frames/` are written by the
+  Java `GoldenFramesTest` and are identical to qits-system-runner-daemon's
+  `system-runner-protocol/src/test/resources/golden-frames/`. Change both in
+  the same campaign. Every frame decodes here and re-encodes to the same bytes.
+- **Maps are written with sorted keys** (a spec's env, an image build's args,
+  the registry mirrors, a check's data): the Java codec keeps arrival order,
+  so the two agree when the sender sorted them.
+- **Unknown fields are ignored and not kept.** A Hello's or Ack's key this
+  version does not know is dropped, as the runner and qits-system drop it.
 
 ## Module path
 
