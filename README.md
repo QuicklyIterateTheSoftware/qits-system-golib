@@ -152,6 +152,18 @@ eventstream.Listener{
   queued work and waiting growths move at once. It never makes a lease;
   `found` is false when the lease no longer waits or runs.
 
+- **A lease on a person's own machine** (qits-4754). The owner creates a
+  `SlotAdhoc` lease with `Holder`, the `sub` of the person's token; it waits
+  QUEUED, on no target, until that person's CLI claims it. A client with the
+  person's token calls `ClaimLease(ctx, id, Claim{Claimant, Host})`, which
+  alone answers the unredacted spec, and then `ReportLease(ctx, id,
+  Report{Claimant, State})` again and again while the container runs.
+  - The answer is `StateEnding`: stop the container, report `StateEnded`.
+  - `CodeLeaseEnded` (410): the lease is over; stop, or ask for a new one.
+  - No report for 10 minutes ends the lease.
+  - A last report of `StateExited`, `StateFailed` or `StateEnded` leaves the
+    lease EXITED or FAILED until its owner ends it.
+
 - **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.

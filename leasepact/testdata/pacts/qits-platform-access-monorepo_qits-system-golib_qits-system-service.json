@@ -1,0 +1,1149 @@
+{
+  "consumer": {
+    "name": "qits-platform-access-monorepo"
+  },
+  "interactions": [
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: claimLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unclaimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "lease": {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "ownerRef": "17",
+              "state": "GRANTED"
+            },
+            "spec": {
+              "env": {
+                "QITS_TOKEN": "qits_tok_lease"
+              },
+              "image": "registry.qits.wohlben.eu/qits/workspace:2026.1",
+              "limits": {
+                "memory": "4g"
+              },
+              "user": "1000"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lease.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.lease.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.lease.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: claimLease again",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "lease": {
+              "id": "00000000-0000-4000-8000-000000000002",
+              "ownerRef": "17",
+              "state": "GRANTED"
+            },
+            "spec": {
+              "env": {
+                "QITS_TOKEN": "qits_tok_lease"
+              },
+              "image": "registry.qits.wohlben.eu/qits/workspace:2026.1",
+              "limits": {
+                "memory": "4g"
+              },
+              "user": "1000"
+            }
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.lease.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.lease.ownerRef": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.lease.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.env.QITS_TOKEN": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.image": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.limits.memory": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            },
+            "$.spec.user": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: claimLease elsewhere",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an adhoc lease of the caller claimed elsewhere",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "code": "LEASE_CLAIMED",
+            "message": "Lease 00000000-0000-4000-8000-000000000002 is claimed by another installation, on laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "claimLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: claimLease ended",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "host": "laptop"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/claim",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/claim"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED",
+            "message": "Lease 00000000-0000-4000-8000-000000000002 is ENDED: the workspace was deleted"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 410
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: reportLease",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "a claimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: reportLease ended",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ended adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "code": "LEASE_ENDED",
+            "message": "Lease 00000000-0000-4000-8000-000000000002 is ENDED: the workspace was deleted"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 410
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: reportLease ending",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an ending adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "id": "00000000-0000-4000-8000-000000000002",
+            "state": "ENDING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.id": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                }
+              ]
+            },
+            "$.state": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 200
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    },
+    {
+      "comments": {
+        "references": {
+          "qits-call": {
+            "app": "qits-system-service",
+            "operationId": "reportLease"
+          },
+          "qits-trigger": {
+            "app": "qits-platform-access-monorepo",
+            "kind": "operation",
+            "operationId": "runAdhocAgent"
+          },
+          "qits-via": {
+            "artifact": "qits-system-golib",
+            "repository": "qits-system-golib",
+            "version": "v0.20261207.120000"
+          }
+        }
+      },
+      "description": "runAdhocAgent: reportLease unclaimed",
+      "pending": false,
+      "providerStates": [
+        {
+          "name": "an unclaimed adhoc lease of the caller",
+          "params": {
+            "authorization": "Bearer qits_tok_contract-holder",
+            "leaseId": "00000000-0000-4000-8000-000000000002"
+          }
+        }
+      ],
+      "request": {
+        "body": {
+          "content": {
+            "claimant": "contract-cli",
+            "state": "RUNNING"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "generators": {
+          "header": {
+            "Authorization": {
+              "expression": "${authorization}",
+              "type": "ProviderState"
+            }
+          },
+          "path": {
+            "expression": "/system/api/leases/${leaseId}/report",
+            "type": "ProviderState"
+          }
+        },
+        "headers": {
+          "Authorization": [
+            "Bearer qits_tok_contract-holder"
+          ],
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "header": {
+            "Authorization": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "path": {
+            "combine": "AND",
+            "matchers": [
+              {
+                "match": "type"
+              }
+            ]
+          }
+        },
+        "method": "POST",
+        "path": "/system/api/leases/00000000-0000-4000-8000-000000000002/report"
+      },
+      "response": {
+        "body": {
+          "content": {
+            "code": "LEASE_NOT_CLAIMED",
+            "message": "Lease 00000000-0000-4000-8000-000000000002 is not claimed; claim it first"
+          },
+          "contentType": "application/json",
+          "encoded": false
+        },
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "matchingRules": {
+          "body": {
+            "$.message": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "type"
+                }
+              ]
+            }
+          },
+          "header": {
+            "Content-Type": {
+              "combine": "AND",
+              "matchers": [
+                {
+                  "match": "regex",
+                  "regex": "application/json.*"
+                }
+              ]
+            }
+          }
+        },
+        "status": 409
+      },
+      "transport": "http",
+      "type": "Synchronous/HTTP"
+    }
+  ],
+  "metadata": {
+    "pactSpecification": {
+      "version": "4.0"
+    }
+  },
+  "provider": {
+    "name": "qits-system-service"
+  }
+}

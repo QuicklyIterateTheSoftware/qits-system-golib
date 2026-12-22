@@ -28,7 +28,7 @@ type TargetLeaseChanged struct {
 	OwnerApp string `json:"ownerApp"`
 	OwnerRef string `json:"ownerRef"`
 	SlotType string `json:"slotType"`
-	// TargetID is "" while the lease is QUEUED.
+	// TargetID is "" while the lease is QUEUED, and always for an ADHOC lease.
 	TargetID string `json:"targetId"`
 	State    string `json:"state"`
 	// ExitCode is set for EXITED.
@@ -48,6 +48,13 @@ type TargetLeaseChanged struct {
 	// (qits-3408): with ExitCode it tells a step that failed from one the
 	// OOM killer stopped. nil until a runner reported it.
 	OOMKilled *bool `json:"oomKilled"`
+	// MemoryLimitBytes is the container's memory limit as its runner last
+	// applied and reported it; nil until a runner reported one.
+	MemoryLimitBytes *int64 `json:"memoryLimitBytes"`
+	// Holder is the person an ADHOC lease is for, Host the machine that
+	// claimed it (qits-4754); "" on any other type.
+	Holder string `json:"holder"`
+	Host   string `json:"host"`
 }
 
 // TargetLoginChanged says a harness's sign-in on a target changed: PRESENT,

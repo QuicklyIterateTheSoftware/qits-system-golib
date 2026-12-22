@@ -23,6 +23,9 @@ const (
 	// SlotImageBuild is a platform-owned BuildKit build lease counted in MB of
 	// release memory (qits-3379).
 	SlotImageBuild SlotType = "IMAGE_BUILD"
+	// SlotAdhoc runs on a person's own machine (qits-4754): no target gets it
+	// and no slot counts it. The person's CLI claims it (ClaimLease).
+	SlotAdhoc SlotType = "ADHOC"
 )
 
 // MB is one unit of release memory: 1 MiB, docker's "m".
@@ -90,6 +93,9 @@ type CreateLease struct {
 	// Requires are the capabilities the lease's target must report
 	// (qits-2407); each is one of Capabilities. Empty is left out.
 	Requires []string `json:"requires,omitempty"`
+	// Holder is the person an ADHOC lease is for (qits-4754): the sub of their
+	// token, not their user name. An ADHOC lease must name one; any other type must not.
+	Holder string `json:"holder,omitempty"`
 }
 
 // Capabilities is the closed set of values CreateLease.Requires may hold.
@@ -206,7 +212,8 @@ type Lease struct {
 	TargetID      string     `json:"targetId"`
 	Priority      int        `json:"priority"`
 	State         LeaseState `json:"state"`
-	// Spec is the stored spec with every env value redacted.
+	// Spec is the stored spec with every env value redacted; nil on an ADHOC
+	// lease, whose spec only ClaimLease answers.
 	Spec *LeaseSpec `json:"spec"`
 	// SpecHash is qits-system's sha256 of the unredacted spec.
 	SpecHash    string     `json:"specHash"`
@@ -251,6 +258,10 @@ type Lease struct {
 	ImageBuild *ImageBuild `json:"imageBuild,omitempty"`
 	// Digest is the image digest built/pushed by an IMAGE_BUILD lease (qits-3379).
 	Digest string `json:"digest,omitempty"`
+	// Holder is the person an ADHOC lease is for, Host the machine that
+	// claimed it (qits-4754); "" else, and Host also until it is claimed.
+	Holder string `json:"holder,omitempty"`
+	Host   string `json:"host,omitempty"`
 }
 
 // RolePreparer is the Role of a target's standing release preparer (qits-3601).
