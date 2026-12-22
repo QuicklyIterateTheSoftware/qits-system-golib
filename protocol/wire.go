@@ -52,6 +52,8 @@ const (
 	TypeHello     = "hello"
 	TypeReserve   = "reserve"
 	TypeHeartbeat = "heartbeat"
+	// TypeUpgradeReady is UpgradeReady's "type" (qits-4786).
+	TypeUpgradeReady = "upgradeReady"
 	// host -> runner, lifecycle
 	TypeAck         = "ack"
 	TypeBacklog     = "backlog"

@@ -302,6 +302,10 @@ case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
   (the Ack and Hello extensions). Field names, key order, what is left out
   while null, enum spellings, number formats and what is refused follow them;
   the package doc says how.
+- **Pull before drain** (qits-4786). A runner whose Hello says
+  `pullsBeforeDrain` pulls its new image while it still serves, drains only
+  after the pull succeeds and says so with `UpgradeReady` (`upgradeReady`,
+  `version`); qits-system keeps such a runner serving until then.
 - **The golden frames** in `protocol/goldenframes/frames/` are written by the
   Java `GoldenFramesTest` and are identical to qits-system-runner-daemon's
   `system-runner-protocol/src/test/resources/golden-frames/`. Change both in

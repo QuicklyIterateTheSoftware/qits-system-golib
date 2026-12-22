@@ -268,7 +268,7 @@ func TestNumbersAreWrittenAsJavaWritesThem(t *testing.T) {
 func TestAHelloIsReadAsTheHostReadsIt(t *testing.T) {
 	h := decode(t, `{"type":"hello","runnerVersion":"v","capabilityVersion":1,"slots":2,`+
 		`"capabilities":{"docker":true,"arch":"amd64","os":"linux","labels":{"x":"y"},"slots":2,"future":1},"heldLeases":["a",null]}`).(protocol.Hello)
-	if !reflect.DeepEqual(h.HeldLeases, []string{"a", ""}) || h.Capabilities.KVM || h.Capabilities.EngineID != nil {
+	if !reflect.DeepEqual(h.HeldLeases, []string{"a", ""}) || h.Capabilities.KVM || h.Capabilities.PullsBeforeDrain || h.Capabilities.EngineID != nil {
 		t.Errorf("%+v %+v", h, h.Capabilities)
 	}
 	if got := reason(t, `{"type":"hello","capabilities":{"labels":[]}}`); got != protocol.ReasonMalformed {
@@ -276,6 +276,29 @@ func TestAHelloIsReadAsTheHostReadsIt(t *testing.T) {
 	}
 	if got := reason(t, `{"type":"hello","capabilities":"x"}`); got != protocol.ReasonMalformed {
 		t.Errorf("capabilities that are no object: %s", got)
+	}
+}
+
+func TestPullsBeforeDrainIsWrittenAfterKvmAndUpgradeReadyAlwaysNamesItsVersion(t *testing.T) {
+	got, err := protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{PullsBeforeDrain: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"kvm":false,"pullsBeforeDrain":true}`) {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); !h.Capabilities.PullsBeforeDrain {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+	got, err = protocol.Encode(protocol.UpgradeReady{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"type":"upgradeReady","version":null}`; string(got) != want {
+		t.Errorf("got %s want %s", got, want)
+	}
+	if u := decode(t, string(got)).(protocol.UpgradeReady); u.Version != nil {
+		t.Errorf("decoded: %+v", u)
 	}
 }
 

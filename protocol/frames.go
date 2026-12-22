@@ -42,6 +42,11 @@ type Capabilities struct {
 	Buildkit         bool
 	ReleaseIsolation bool
 	KVM              bool
+	// PullsBeforeDrain says the runner pulls its new image while it still
+	// serves, drains only after the pull succeeds and says so with
+	// UpgradeReady; qits-system keeps such a runner serving until then
+	// (qits-4786). Absent reads as false.
+	PullsBeforeDrain bool
 }
 
 // Reserve asks for work. Unused by the target runner: the server allocates.
@@ -50,9 +55,14 @@ type Reserve struct{}
 // Heartbeat keeps the socket alive, in both directions.
 type Heartbeat struct{}
 
-func (Hello) FrameType() string     { return TypeHello }
-func (Reserve) FrameType() string   { return TypeReserve }
-func (Heartbeat) FrameType() string { return TypeHeartbeat }
+// UpgradeReady says "I pulled this version and now drain; stop giving me work"
+// (qits-4786). Version is always written, null when nil.
+type UpgradeReady struct{ Version *string }
+
+func (Hello) FrameType() string        { return TypeHello }
+func (Reserve) FrameType() string      { return TypeReserve }
+func (Heartbeat) FrameType() string    { return TypeHeartbeat }
+func (UpgradeReady) FrameType() string { return TypeUpgradeReady }
 
 // --- lifecycle, host -> runner ---------------------------------------------------------------
 

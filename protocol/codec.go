@@ -109,12 +109,15 @@ func encode(frame Frame) *object {
 				put("credentialVolume", c.CredentialVolume).
 				put("buildkit", c.Buildkit).
 				put("releaseIsolation", c.ReleaseIsolation).
-				put("kvm", c.KVM))
+				put("kvm", c.KVM).
+				put("pullsBeforeDrain", c.PullsBeforeDrain))
 		}
 		if len(f.HeldLeases) > 0 {
 			m.put(HeldField, f.HeldLeases)
 		}
 	case Reserve, Heartbeat, Nothing, ProbeLogin:
+	case UpgradeReady:
+		m.put("version", f.Version)
 	case Ack:
 		m.put("capabilityVersion", f.CapabilityVersion)
 		m.put("slots", f.Slots)
@@ -662,12 +665,13 @@ var decoders map[string]func(*object) Frame
 
 func init() {
 	decoders = map[string]func(*object) Frame{
-		TypeHello:     decodeHello,
-		TypeReserve:   func(*object) Frame { return Reserve{} },
-		TypeHeartbeat: func(*object) Frame { return Heartbeat{} },
-		TypeAck:       decodeAck,
-		TypeBacklog:   func(o *object) Frame { return Backlog{Queued: intVal(o, "queued")} },
-		TypeNothing:   func(*object) Frame { return Nothing{} },
+		TypeHello:        decodeHello,
+		TypeReserve:      func(*object) Frame { return Reserve{} },
+		TypeHeartbeat:    func(*object) Frame { return Heartbeat{} },
+		TypeUpgradeReady: func(o *object) Frame { return UpgradeReady{Version: str(o, "version")} },
+		TypeAck:          decodeAck,
+		TypeBacklog:      func(o *object) Frame { return Backlog{Queued: intVal(o, "queued")} },
+		TypeNothing:      func(*object) Frame { return Nothing{} },
 		TypeUpgrade: func(o *object) Frame {
 			return Upgrade{Version: str(o, "version"), Image: str(o, "image"), SHA256: str(o, "sha256")}
 		},
@@ -784,6 +788,7 @@ func decodeHello(o *object) Frame {
 			Buildkit:         boolVal(c, "buildkit"),
 			ReleaseIsolation: boolVal(c, "releaseIsolation"),
 			KVM:              boolVal(c, "kvm"),
+			PullsBeforeDrain: boolVal(c, "pullsBeforeDrain"),
 		}
 	}
 	h.HeldLeases = stringList(o, HeldField)

@@ -48,7 +48,7 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 		protocol.TypeHealthCheck, protocol.TypeSignIn, protocol.TypeSignInCode, protocol.TypeSignInCancel,
 		protocol.TypeDocker, protocol.TypeExec, protocol.TypeInventory, protocol.TypeLoginState,
 		protocol.TypeHealthChecked, protocol.TypeSignInProgress, protocol.TypeDockerResult,
-		protocol.TypeExecResult, protocol.TypeExecExited, protocol.TypeUsage,
+		protocol.TypeExecResult, protocol.TypeExecExited, protocol.TypeUsage, protocol.TypeUpgradeReady,
 	} {
 		types[typ] = false
 	}
@@ -122,6 +122,7 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 			NodeMirror:    &protocol.NodeMirror{},
 			AdoptedLeases: []string{},
 		},
+		"upgrade-ready":                   protocol.UpgradeReady{Version: protocol.Ptr("2026.1222.203357")},
 		"retire-deleted":                  protocol.Retire{Reason: protocol.Ptr("target deleted by an operator"), Kind: protocol.RetireDeleted},
 		"retire-superseded":               protocol.Retire{Reason: protocol.Ptr("superseded by 2026.1222.40000")},
 		"usage-whole-percent":             protocol.Usage{CPUBusyPercent: protocol.Ptr(100.0), CPUCount: protocol.Ptr(8)},
