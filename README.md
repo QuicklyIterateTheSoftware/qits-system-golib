@@ -71,7 +71,7 @@ eventstream.Listener{
   | Answer | Result |
   | --- | --- |
   | 2xx | the value |
-  | 404 to `GetLease`, `EndLease`, `PurgeWorkVolume` | `found = false`, no error |
+  | 404 to `GetLease`, `EndLease` with `NO_SUCH_LEASE`, to `PurgeWorkVolume` with `NO_SUCH_WORK_VOLUME`; without a code, the exact sentence (`No lease <id>`, `No work volume <key>`) | `found = false`, no error |
   | another status | `*Refused` with `Status`, `Code`, `Message` (qits-system's `{code, message}`) |
   | no answer | `*Refused` with `Status` 0 (`Unreachable()`) and the transport error |
   | a 2xx that cannot be read, or names no lease | `*Refused` with the status and the decoding error |

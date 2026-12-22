@@ -23,6 +23,10 @@ const (
 	CodeNoReleaseTarget            = "NO_RELEASE_TARGET"             // 409: a hold while no target offers release memory
 	CodeReleaseMemoryExceedsMemory = "RELEASE_MEMORY_EXCEEDS_MEMORY" // 400: an offer above the target's memory
 
+	// qits-4385.
+	CodeNoSuchLease      = "NO_SUCH_LEASE"       // 404: qits-system holds no such lease of the caller's
+	CodeNoSuchWorkVolume = "NO_SUCH_WORK_VOLUME" // 404: qits-system holds no such work volume of the caller's
+
 	// qits-3408.
 	CodeNotAReleaseWorkKey = "NOT_A_RELEASE_WORK_KEY" // 400: a RELEASE work key that does not start with rel-
 	CodeNotAReleaseLease   = "NOT_A_RELEASE_LEASE"    // 409: a step log page of a lease that is not RELEASE

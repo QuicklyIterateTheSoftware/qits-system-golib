@@ -308,7 +308,8 @@ func TestTheProbeHoldsTheOutcomeToTheRecordedStatus(t *testing.T) {
 	}{
 		"a read found":                   {GetLease, 200, 200, lease, true},
 		"a read of another lease":        {GetLease, 200, 200, other, false},
-		"a recorded 404, not found":      {GetLease, 404, 404, ``, true},
+		"a recorded 404, not found":      {GetLease, 404, 404, `{"code":"NO_SUCH_LEASE"}`, true},
+		"a recorded 404, not named":      {GetLease, 404, 404, ``, false},
 		"a recorded 404, found":          {GetLease, 404, 200, lease, false},
 		"a recorded 404, refused":        {EndLease, 404, 500, ``, false},
 		"a purge not found where found":  {PurgeWorkVolume, 202, 404, ``, false},

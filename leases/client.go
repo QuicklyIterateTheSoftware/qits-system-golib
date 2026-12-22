@@ -5,7 +5,8 @@
 //
 // Every failure is a *Refused. A read or an end of a lease qits-system does
 // not hold, and a purge of a work volume it does not hold, is no failure: the
-// call answers found = false.
+// call answers found = false. Only a 404 that names the thing as missing says
+// so; any other 404 is a *Refused (isMissing).
 package leases
 
 import (
@@ -134,7 +135,7 @@ func (c *Client) ListLeases(ctx context.Context, f ListFilter) ([]Lease, error) 
 // GetLease reads one lease (GET /leases/{id}). found is false when
 // qits-system holds no such lease of this service.
 func (c *Client) GetLease(ctx context.Context, id string) (l Lease, found bool, err error) {
-	return c.optionalLease(ctx, "read lease "+id, http.MethodGet, "/leases/"+url.PathEscape(id), nil)
+	return c.optionalLease(ctx, "read lease "+id, http.MethodGet, id, nil)
 }
 
 // EndLease ends a lease (DELETE /leases/{id}): ENDING until the runner
@@ -146,7 +147,7 @@ func (c *Client) EndLease(ctx context.Context, id, reason string) (l Lease, foun
 	if reason != "" {
 		q = url.Values{"reason": {CutReason(reason)}}
 	}
-	return c.optionalLease(ctx, "end lease "+id, http.MethodDelete, "/leases/"+url.PathEscape(id), q)
+	return c.optionalLease(ctx, "end lease "+id, http.MethodDelete, id, q)
 }
 
 // RefreshLease raises a RUNNING lease's generation (POST
@@ -276,7 +277,7 @@ func (c *Client) holdWorkVolume(ctx context.Context, workKey, targetID string, f
 func (c *Client) PurgeWorkVolume(ctx context.Context, workKey string) (v WorkVolume, found bool, err error) {
 	op := "purge work volume " + workKey
 	_, err = c.do(ctx, op, http.MethodDelete, "/work-volumes/"+url.PathEscape(workKey), nil, nil, &v, http.StatusAccepted, http.StatusOK)
-	if isNotFound(err) {
+	if isMissing(err, CodeNoSuchWorkVolume, "No work volume "+workKey) {
 		return WorkVolume{}, false, nil
 	}
 	if err != nil {
@@ -324,10 +325,10 @@ func CutReason(reason string) string {
 	return reason
 }
 
-func (c *Client) optionalLease(ctx context.Context, op, method, path string, q url.Values) (Lease, bool, error) {
+func (c *Client) optionalLease(ctx context.Context, op, method, id string, q url.Values) (Lease, bool, error) {
 	var l Lease
-	status, err := c.do(ctx, op, method, path, q, nil, &l, http.StatusOK)
-	if isNotFound(err) {
+	status, err := c.do(ctx, op, method, "/leases/"+url.PathEscape(id), q, nil, &l, http.StatusOK)
+	if isMissing(err, CodeNoSuchLease, "No lease "+id) {
 		return Lease{}, false, nil
 	}
 	if err != nil {
@@ -344,6 +345,17 @@ func checkLease(op string, status int, l Lease) error {
 	return nil
 }
 
+// isMissing tells whether err is the 404 that names the thing asked for as
+// missing: by code, or, when the answer has no code (a qits-system before
+// qits-4385), by its exact sentence. Callers end what they hold on it, so a
+// 404 for any other reason (a wrong path, a proxy) is not one.
+func isMissing(err error, code, sentence string) bool {
+	r, ok := AsRefused(err)
+	return ok && r.Status == http.StatusNotFound && (r.Code == code || r.Code == "" && r.Message == sentence)
+}
+
+// isNotFound tells whether err is any 404. It is for the APIs whose 404 has
+// no code of its own yet (GetExec, SetLeasePriority); see isMissing.
 func isNotFound(err error) bool {
 	r, ok := AsRefused(err)
 	return ok && r.Status == http.StatusNotFound
