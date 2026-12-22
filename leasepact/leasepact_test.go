@@ -82,6 +82,10 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: remove, State: UnusedWorkspaceWorkVolume, Call: PurgeWorkVolume},
 			{Trigger: logins, State: DeclaredTarget, Call: ListTargets},
 			{Trigger: create, State: ConnectedTargetWithLeases, Call: TargetCapacity},
+			// qits-4385: a lease and a work volume that are not there, known by their codes.
+			{Trigger: reconcile, State: NoSuchLease, Call: GetLease},
+			{Trigger: stop, State: NoSuchLease, Call: EndLease, Reason: "stop-container by alice"},
+			{Trigger: remove, State: NoSuchWorkVolume, Call: PurgeWorkVolume},
 		}},
 		{"qits-projects-goservice", []Row{
 			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: CreateLease},
@@ -211,7 +215,7 @@ func TestTheWorkspacesPactSendsTheRecordedRequest(t *testing.T) {
 	if err := json.Unmarshal(raw, &pact); err != nil {
 		t.Fatal(err)
 	}
-	if len(pact.Interactions) != 13 {
+	if len(pact.Interactions) != 16 {
 		t.Fatalf("%d interactions", len(pact.Interactions))
 	}
 	for _, i := range pact.Interactions {
@@ -266,6 +270,29 @@ func TestARowThatCannotBeBuiltSaysWhy(t *testing.T) {
 	}
 	if rows[1].RequestHeaders["Authorization"] != "{authorization}" || len(rows[1].Query["reason"]) != 500 || len(rows[1].Consumes) != 0 {
 		t.Errorf("end row = %+v", rows[1])
+	}
+}
+
+// A refusal's code is bound to the recorded value: the client acts on it.
+func TestARefusalIsBoundByItsCode(t *testing.T) {
+	_, g := masters(t)
+	rows, err := goldenRows(g, []Row{
+		{Trigger: start, State: NoSuchLease, Call: GetLease},
+		{Trigger: stop, State: NoSuchLease, Call: EndLease, Reason: "stop-container by alice"},
+		{Trigger: remove, State: NoSuchWorkVolume, Call: PurgeWorkVolume},
+		{Trigger: remove, State: NoSuchWorkVolume, Call: PurgeWorkVolume, Reads: []string{}},
+		{Trigger: start, State: QueuedWorkspaceLease, Call: GetLease},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, row := range rows[:3] {
+		if strings.Join(row.Consumes, " ") != "code message" || strings.Join(row.Exact, " ") != "code" {
+			t.Errorf("refusal %d binds %v, exactly %v", i, row.Consumes, row.Exact)
+		}
+	}
+	if len(rows[3].Consumes) != 0 || rows[3].Exact != nil || rows[4].Exact != nil {
+		t.Errorf("a status alone binds %v, exactly %v; a success exactly %v", rows[3].Consumes, rows[3].Exact, rows[4].Exact)
 	}
 }
 

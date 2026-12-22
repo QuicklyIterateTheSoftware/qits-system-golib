@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -71,6 +72,12 @@ const (
 	DeclaredTarget            = "a declared target"
 	ConnectedTargetWithLeases = "a connected target with leases"
 
+	// What is not there, named by a code (qits-4385): GetLease and EndLease
+	// answer 404 NO_SUCH_LEASE, PurgeWorkVolume 404 NO_SUCH_WORK_VOLUME.
+	// Golden masters before v0.20261222.90719 do not hold these states.
+	NoSuchLease      = "no such lease"
+	NoSuchWorkVolume = "no such work volume"
+
 	// The RELEASE tenant's states (qits-3371).
 	QueuedReleaseLease          = "a queued release lease"
 	RunningReleaseLease         = "a running release lease"
@@ -110,8 +117,10 @@ type Row struct {
 	// Reason is the ?reason= an EndLease sends. "" sends the recorded one, if any.
 	Reason string
 	// Reads are the answer's body paths the service reads ("id",
-	// "login.claude"; a list's elements "$[*].id"). nil takes DefaultReads;
-	// an empty list binds the status only.
+	// "login.claude"; a list's elements "$[*].id"). nil takes DefaultReads, or,
+	// where qits-system recorded a refusal (4xx, 5xx), its code and message;
+	// an empty list binds the status only. A refusal's code is bound to the
+	// recorded value, since the client acts on it; all else by its type.
 	Reads []string
 }
 
@@ -214,8 +223,11 @@ func goldenRows(g *contracts.GoldenMasters, rows []Row) ([]contracts.GoldenRow, 
 		if r.Reason != "" && r.Call != EndLease {
 			return nil, fmt.Errorf("leasepact: the %s row in '%s' sends a reason; only %s does", r.Call, r.State, EndLease)
 		}
-		reads := r.Reads
-		if reads == nil {
+		reads, refusal := r.Reads, op.Status >= http.StatusBadRequest
+		switch {
+		case reads == nil && refusal:
+			reads = []string{"code", "message"}
+		case reads == nil:
 			reads = DefaultReads(r.Call)
 			if r.Reason != "" {
 				// qits-system answers the sent reason as the lease's detail, so
@@ -227,6 +239,9 @@ func goldenRows(g *contracts.GoldenMasters, rows []Row) ([]contracts.GoldenRow, 
 			Trigger: r.Trigger, State: r.State, OperationID: string(r.Call), Variant: r.Variant,
 			Consumes: reads,
 			Call:     caller(r),
+		}
+		if refusal && slices.Contains(reads, "code") {
+			row.Exact = []string{"code"}
 		}
 		if _, ok := op.Params["authorization"]; ok {
 			row.RequestHeaders = map[string]string{"Authorization": "{authorization}"}
