@@ -408,6 +408,10 @@ type NodeMemory struct {
 	MemoryPressureFullAvg300 *float64
 	CPUCount                 *int
 	CPULoad1                 *float64
+	// CPUPressureSomeAvg10 and IOPressureFullAvg60 are shares of time, 0 to 100, in which some
+	// process waited for a CPU, and in which all of them waited for a disk (qits-4386).
+	CPUPressureSomeAvg10 *float64
+	IOPressureFullAvg60  *float64
 }
 
 // Usage is the node's live CPU, memory and disk use (qits-3963, "usage"); each
