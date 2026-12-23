@@ -42,7 +42,10 @@ type Capabilities struct {
 	CredentialVolume *string
 	Buildkit         bool
 	ReleaseIsolation bool
-	KVM              bool
+	// ProjectSessions says the runner honours a LeaseSpec's Project (qits-4739).
+	// Absent reads as false.
+	ProjectSessions bool
+	KVM             bool
 	// PullsBeforeDrain says the runner pulls its new image while it still
 	// serves, drains only after the pull succeeds and says so with
 	// UpgradeReady; qits-system keeps such a runner serving until then
@@ -258,8 +261,8 @@ func (r LeaseRepository) ObjectsSubpath() string { return r.ProjectID + "/" + r.
 func (r LeaseRepository) ObjectsPath() string { return NodeGitDir + "/" + r.ObjectsSubpath() }
 
 // LeaseSpec is what a lease's container runs. Image is required; env, user and
-// limits are always written, mountPolicy only when non-nil, requires only when
-// non-empty.
+// limits are always written, mountPolicy and project only when non-nil, requires
+// only when non-empty.
 type LeaseSpec struct {
 	Image       string
 	Env         map[string]string
@@ -267,6 +270,12 @@ type LeaseSpec struct {
 	Limits      Limits
 	MountPolicy *MountPolicy
 	Requires    []string
+	// Project is the id of the project a WORKSPACE or DESK lease is for
+	// (qits-4739): the runner mounts that project's session volume, so the
+	// container does not see other projects' session files. A blank or malformed
+	// one is refused, both ways. Send it only to a runner whose Hello says
+	// ProjectSessions: any other ignores it and shows the shared files.
+	Project *string
 }
 
 // String prints the env's keys only: its values hold tokens.

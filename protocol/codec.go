@@ -109,6 +109,7 @@ func encode(frame Frame) *object {
 				put("credentialVolume", c.CredentialVolume).
 				put("buildkit", c.Buildkit).
 				put("releaseIsolation", c.ReleaseIsolation).
+				put("projectSessions", c.ProjectSessions).
 				put("kvm", c.KVM).
 				put("pullsBeforeDrain", c.PullsBeforeDrain)
 			if c.RenewsSignIn {
@@ -406,6 +407,7 @@ func encodeSpec(s LeaseSpec) *object {
 	if len(s.Requires) > 0 {
 		m.put("requires", s.Requires)
 	}
+	m.putPresent("project", s.Project)
 	return m
 }
 
@@ -525,6 +527,9 @@ func checkSpec(s LeaseSpec) {
 	}
 	if s.MountPolicy != nil {
 		checkKnown(*s.MountPolicy, mountPolicies, "spec.mountPolicy")
+	}
+	if s.Project != nil && !projectID.MatchString(*s.Project) {
+		refuse("spec.project is not a project id: %s", *s.Project)
 	}
 }
 
@@ -794,6 +799,7 @@ func decodeHello(o *object) Frame {
 			CredentialVolume: str(c, "credentialVolume"),
 			Buildkit:         boolVal(c, "buildkit"),
 			ReleaseIsolation: boolVal(c, "releaseIsolation"),
+			ProjectSessions:  boolVal(c, "projectSessions"),
 			KVM:              boolVal(c, "kvm"),
 			PullsBeforeDrain: boolVal(c, "pullsBeforeDrain"),
 			RenewsSignIn:     boolVal(c, "renewsSignIn"),
@@ -1007,6 +1013,9 @@ func decodeSpec(o *object) LeaseSpec {
 	if o.get("requires") != nil {
 		s.Requires = stringList(o, "requires")
 	}
+	// qits-4739: absent is none. checkSpec refuses a blank or malformed one: read as none, it would
+	// show the container every project's session files.
+	s.Project = str(o, "project")
 	return s
 }
 

@@ -171,6 +171,14 @@ type LeaseSpec struct {
 	// its target's does, and a door that knows the target refuses with 409
 	// CodeReleaseIsolationUnsupported. "" is left out of the body.
 	MountPolicy string `json:"mountPolicy,omitempty"`
+	// Project is the id of the project a WORKSPACE or DESK lease is for
+	// (qits-4739): its container gets that project's session volume and does
+	// not see other projects' session files. It is a letter or digit, then up
+	// to 63 letters, digits, '_' or '-', because it becomes part of a docker
+	// volume's name. Only a runner that reports projectSessions is sent one: the
+	// lease waits QUEUED until a target's does, and a door that knows the target
+	// refuses with 409 CodeProjectSessionsUnsupported. "" is left out of the body.
+	Project string `json:"project,omitempty"`
 }
 
 // MountPolicyGitReadOnly mounts the request's git store, <workKey>/git,
@@ -192,7 +200,11 @@ func (s LeaseSpec) String() string {
 	if s.MountPolicy != "" {
 		mount = " mountPolicy=" + s.MountPolicy
 	}
-	return fmt.Sprintf("LeaseSpec{image=%s env=%v user=%s limits=%s%s}", s.Image, keys, s.User, limits, mount)
+	project := ""
+	if s.Project != "" {
+		project = " project=" + s.Project
+	}
+	return fmt.Sprintf("LeaseSpec{image=%s env=%v user=%s limits=%s%s%s}", s.Image, keys, s.User, limits, mount, project)
 }
 
 // Limits are the container's limits. An unset limit is left out.

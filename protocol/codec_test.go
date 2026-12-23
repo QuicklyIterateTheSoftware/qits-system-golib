@@ -132,6 +132,12 @@ func TestAMissingLeaseTypeDesiredSpecHashOrImageIsMalformed(t *testing.T) {
 		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":" "}}`,
 		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h",` + spec + `,"generation":-1}`,
 		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","mountPolicy":"NONE"}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":""}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":" "}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"../p"}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"-p"}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"p\n"}}`,
+		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":{"id":"p"}}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"tags":["x"]}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"worktree":"../x"}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"push":true}}`,
@@ -399,5 +405,62 @@ func TestTheNodesCpuAndIoPressureAreWrittenOnlyWhenSetAndReadWhenPresent(t *test
 	old := decode(t, without).(protocol.Inventory).Node
 	if old.CPUPressureSomeAvg10 != nil || old.IOPressureFullAvg60 != nil {
 		t.Errorf("a node without them reads as nil: %+v", old)
+	}
+}
+
+// qits-4739: a spec's project is written only when set, and a bad one is refused, never dropped.
+func TestASpecsProjectIsWrittenOnlyWhenSetAndABadOneIsRefused(t *testing.T) {
+	estate := func(project *string) protocol.Estate {
+		return protocol.Estate{Leases: []protocol.LeaseEntry{{
+			LeaseID: "a", SlotType: protocol.SlotDesk, Desired: protocol.DesiredRunning, SpecHash: protocol.Ptr("h"),
+			Spec: &protocol.LeaseSpec{Image: "i", Project: project},
+		}}}
+	}
+	for _, id := range []string{"p", "3f2a9c14-7d5e-4b86-9a01-c2d3e4f50617", "A_b-9", strings.Repeat("p", 64)} {
+		got, err := protocol.Encode(estate(&id))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(got), `"oomScoreAdj":null},"project":"`+id+`"}`) {
+			t.Errorf("%s: %s", id, got)
+		}
+		back := decode(t, string(got)).(protocol.Estate).Leases[0].Spec.Project
+		if back == nil || *back != id {
+			t.Errorf("%s decoded as %v", id, back)
+		}
+	}
+	got, err := protocol.Encode(estate(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "project") {
+		t.Errorf("a spec without a project: %s", got)
+	}
+	if p := decode(t, string(got)).(protocol.Estate).Leases[0].Spec.Project; p != nil {
+		t.Errorf("an absent project decoded as %q", *p)
+	}
+	for _, id := range []string{"", " ", "-p", "_p", "a/b", "a.b", "../p", "p\n", strings.Repeat("p", 65)} {
+		if _, err := protocol.Encode(estate(&id)); err == nil {
+			t.Errorf("project %q encodes", id)
+		}
+	}
+}
+
+// qits-4739: a runner that does not say projectSessions does not have it.
+func TestAnAbsentProjectSessionsIsFalseAndItIsAlwaysWritten(t *testing.T) {
+	if h := decode(t, `{"type":"hello","capabilities":{"releaseIsolation":true}}`).(protocol.Hello); h.Capabilities.ProjectSessions {
+		t.Errorf("%+v", h.Capabilities)
+	}
+	for v, want := range map[bool]string{true: `"projectSessions":true`, false: `"projectSessions":false`} {
+		got, err := protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{ProjectSessions: v}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(string(got), want) {
+			t.Errorf("hello: %s", got)
+		}
+		if h := decode(t, string(got)).(protocol.Hello); h.Capabilities.ProjectSessions != v {
+			t.Errorf("decoded: %+v", h.Capabilities)
+		}
 	}
 }

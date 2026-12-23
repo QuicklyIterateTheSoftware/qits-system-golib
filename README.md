@@ -188,6 +188,16 @@ eventstream.Listener{
   lease not yet on a target waits QUEUED, with a detail, until its target's
   runner reports it. Both are left out of the body when unset.
 
+- **A project's own session files** (qits-4739). `LeaseSpec.Project` is the id
+  of the project a WORKSPACE or DESK lease is for. The runner gives its
+  container that project's session volume, so it does not see other projects'
+  session files. Only a runner that reports `projectSessions` is sent it,
+  because an older one ignores the field and shows the shared files: a door
+  that knows the target refuses with 409 `PROJECT_SESSIONS_UNSUPPORTED`, and a
+  lease not yet on a target waits QUEUED, with a detail. A RELEASE or
+  IMAGE_BUILD lease that names one is refused with 400. It is left out of the
+  body when unset.
+
 - **A step's log, page by page** (qits-3408). `LeaseLogPage(ctx, id, after)`
   reads the lines after the RFC 3339 instant `after` ("" from the start), at
   most 1 MiB: `{LeaseID, Text, Truncated, Next}`. Each line starts with
