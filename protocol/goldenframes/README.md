@@ -1,11 +1,12 @@
 # goldenframes
 
-`frames/` is a copy of qits-system-runner-daemon's
-`system-runner-protocol/src/test/resources/golden-frames/`, and the two copies
-must stay identical: change both in the same campaign.
+`frames/` is the copy of the golden wire frames that the Go sides read: the
+protocol package's tests, qits-system-goservice and qits-system-runner-godaemon.
 
-The Java codec is the authority. Its `GoldenFramesTest` writes the files from
-its catalog of frames (`./mvnw -pl system-runner-protocol test
--Dtest=GoldenFramesTest -Dgolden.update=true`); copy them here, then
-`go test ./protocol/...` checks that every frame decodes into its Go type and
-re-encodes to the same bytes.
+The Java runner (qits-system-runner-daemon) is being archived (qits-4294), and
+its `golden-frames/` copy is no longer kept in step. A frame added since then,
+such as `sign-in-progress-expired` (qits-4817), exists only here.
+
+A new frame is written by hand: one compact JSON line and a trailing newline.
+`go test ./protocol/...` checks that it decodes into its Go type and re-encodes
+to the same bytes.

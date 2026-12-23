@@ -38,7 +38,8 @@ func TestEveryGoldenFrameDecodesAndReEncodesByteForByte(t *testing.T) {
 }
 
 // TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType keeps the goldens whole:
-// a frame, docker op or slot type added without a golden fails here.
+// a frame, docker op or slot type added without a golden fails here, and so
+// does a golden set with no signInProgress frame in a required sign-in state.
 func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 	types := map[string]bool{}
 	for _, typ := range []string{
@@ -60,6 +61,10 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 	for _, s := range protocol.SlotTypes() {
 		slots[s] = false
 	}
+	// Only EXPIRED has a golden so far. The other states (STARTING, SUCCEEDED,
+	// CANCELLED) have none yet; that is qits-4847.
+	required := []protocol.SignInState{protocol.SignInExpired}
+	signInStates := map[protocol.SignInState]bool{}
 	for _, name := range goldenframes.Names() {
 		golden, _ := goldenframes.Frame(name)
 		frame, err := protocol.Decode(golden)
@@ -74,6 +79,13 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 			for _, l := range f.Leases {
 				slots[l.SlotType] = true
 			}
+		case protocol.SignInProgress:
+			signInStates[f.State] = true
+		}
+	}
+	for _, state := range required {
+		if !signInStates[state] {
+			t.Errorf("no golden signInProgress frame with state %s", state)
 		}
 	}
 	for typ, seen := range types {
@@ -113,6 +125,12 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 				`"keepPrefixes":["registry.qits.example/qits/build-images/"]}`),
 		},
 		"docker-gc-without-request": protocol.Docker{RequestID: r1, Op: protocol.DockerGCVolumes},
+		"sign-in-progress-expired": protocol.SignInProgress{
+			SignInID: "0b9c7a3e-5d1f-4e2a-9b8c-7d6e5f4a3b2c",
+			Harness:  protocol.Ptr("claude"),
+			State:    protocol.SignInExpired,
+			Detail:   protocol.Ptr("nobody finished the sign-in in time"),
+		},
 		"ack-draining": protocol.Ack{
 			CapabilityVersion: protocol.CapabilityVersion,
 			SlotImages: protocol.SlotImages{
