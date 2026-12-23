@@ -98,6 +98,10 @@ type CreateLease struct {
 	// must not. Its Spec takes no MountPolicy, and its image must name the
 	// platform's own registry.
 	Holder string `json:"holder,omitempty"`
+	// Reserved asks for the capacity a target reserves apart from its other
+	// workspaces (qits-4851), which no other WORKSPACE lease may take. Only a
+	// WORKSPACE lease may ask.
+	Reserved bool `json:"reserved,omitempty"`
 }
 
 // Capabilities is the closed set of values CreateLease.Requires may hold.
@@ -203,8 +207,10 @@ type Limits struct {
 // Lease is one lease as qits-system answers it (its Lease schema). Ids are
 // UUID strings; an absent id or text is "".
 type Lease struct {
-	ID            string     `json:"id"`
-	SlotType      SlotType   `json:"slotType"`
+	ID       string   `json:"id"`
+	SlotType SlotType `json:"slotType"`
+	// Reserved is true on a WORKSPACE lease that asked for reserved capacity.
+	Reserved      bool       `json:"reserved,omitempty"`
 	OwnerApp      string     `json:"ownerApp"`
 	OwnerRef      string     `json:"ownerRef"`
 	ProjectID     string     `json:"projectId"`
