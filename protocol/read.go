@@ -295,6 +295,7 @@ func javaWhitespace(r rune) bool {
 
 var (
 	repositorySegment = regexp.MustCompile(`^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}$`)
+	projectID         = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$`) // part of a docker volume's name (qits-4739)
 	safePath          = regexp.MustCompile(`^[A-Za-z0-9._/@+-]+$`)
 	safeFile          = regexp.MustCompile(`^[A-Za-z0-9._+-]+$`)
 	safeTarget        = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
