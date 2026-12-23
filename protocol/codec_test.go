@@ -239,6 +239,58 @@ func TestStringsAreEscapedAsJacksonEscapesThem(t *testing.T) {
 	}
 }
 
+func TestASignInsRenewIsWrittenOnlyWhenTrue(t *testing.T) {
+	const plain = `{"type":"signIn","signInId":"s","harness":"claude"}`
+	const renew = `{"type":"signIn","signInId":"s","harness":"claude","renew":true}`
+	for want, frame := range map[string]protocol.SignIn{
+		plain: {SignInID: "s", Harness: "claude"},
+		renew: {SignInID: "s", Harness: "claude", Renew: true},
+	} {
+		got, err := protocol.Encode(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want {
+			t.Errorf("got %s\nwant %s", got, want)
+		}
+	}
+	if s := decode(t, renew).(protocol.SignIn); !s.Renew {
+		t.Errorf("decoded: %+v", s)
+	}
+	for _, in := range []string{
+		plain,
+		`{"type":"signIn","signInId":"s","harness":"claude","renew":null}`,
+		`{"type":"signIn","signInId":"s","harness":"claude","renew":"true"}`,
+	} {
+		if s := decode(t, in).(protocol.SignIn); s.Renew {
+			t.Errorf("%s: %+v", in, s)
+		}
+	}
+}
+
+func TestRenewsSignInIsWrittenAfterPullsBeforeDrainOnlyWhenTrue(t *testing.T) {
+	got, err := protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{RenewsSignIn: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"pullsBeforeDrain":false,"renewsSignIn":true}`) {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); !h.Capabilities.RenewsSignIn {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+	got, err = protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "renewsSignIn") {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); h.Capabilities.RenewsSignIn {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+}
+
 func TestNumbersAreWrittenAsJavaWritesThem(t *testing.T) {
 	for in, want := range map[float64]string{
 		0: "0.0", 2: "2.0", 37.5: "37.5", 0.001: "0.001", 0.0001: "1.0E-4", 1e7: "1.0E7",

@@ -29,7 +29,8 @@ type Hello struct {
 
 // Capabilities is a Hello's capabilities: the base's docker, arch and os, an
 // always-empty labels object (the target runner sends none; decoding checks it
-// is an object and drops it), then the target runner's keys, each always written.
+// is an object and drops it), then the target runner's keys, each always written
+// except renewsSignIn, which is written only when true.
 // An absent key reads as false, 0 or nil.
 type Capabilities struct {
 	Docker           bool
@@ -47,6 +48,9 @@ type Capabilities struct {
 	// UpgradeReady; qits-system keeps such a runner serving until then
 	// (qits-4786). Absent reads as false.
 	PullsBeforeDrain bool
+	// RenewsSignIn says the runner honours a SignIn's Renew (qits-4997).
+	// Absent reads as false.
+	RenewsSignIn bool
 }
 
 // Reserve asks for work. Unused by the target runner: the server allocates.
@@ -301,10 +305,12 @@ type ProbeLogin struct{}
 // HealthCheck asks for a health report; RequestID is left out while nil.
 type HealthCheck struct{ RequestID *string }
 
-// SignIn starts a harness sign-in.
+// SignIn starts a harness sign-in. Renew asks to sign in again although a login
+// is present (qits-4997); it is written only when true.
 type SignIn struct {
 	SignInID string
 	Harness  string
+	Renew    bool
 }
 
 // SignInCode hands a sign-in its code. String never prints the code.

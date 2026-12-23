@@ -131,6 +131,11 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 			State:    protocol.SignInExpired,
 			Detail:   protocol.Ptr("nobody finished the sign-in in time"),
 		},
+		"sign-in-renew": protocol.SignIn{
+			SignInID: "0b9c7a3e-5d1f-4e2a-9b8c-7d6e5f4a3b2c",
+			Harness:  "claude",
+			Renew:    true,
+		},
 		"ack-draining": protocol.Ack{
 			CapabilityVersion: protocol.CapabilityVersion,
 			SlotImages: protocol.SlotImages{

@@ -306,6 +306,9 @@ case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
   `pullsBeforeDrain` pulls its new image while it still serves, drains only
   after the pull succeeds and says so with `UpgradeReady` (`upgradeReady`,
   `version`); qits-system keeps such a runner serving until then.
+- **Renewing a sign-in** (qits-4997). A runner whose Hello says
+  `renewsSignIn` honours a `SignIn`'s `renew`: it signs in again although a
+  login is present. Both keys are written only when true.
 - **The golden frames** in `protocol/goldenframes/frames/` are written by the
   Java `GoldenFramesTest` and are identical to qits-system-runner-daemon's
   `system-runner-protocol/src/test/resources/golden-frames/`. Change both in
