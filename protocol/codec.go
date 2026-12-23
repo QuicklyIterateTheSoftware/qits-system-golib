@@ -98,7 +98,7 @@ func encode(frame Frame) *object {
 			m.put("capabilities", nil)
 		} else {
 			c := f.Capabilities
-			m.put("capabilities", newObject().
+			caps := newObject().
 				put("docker", c.Docker).
 				put("arch", c.Arch).
 				put("os", c.OS).
@@ -109,12 +109,19 @@ func encode(frame Frame) *object {
 				put("credentialVolume", c.CredentialVolume).
 				put("buildkit", c.Buildkit).
 				put("releaseIsolation", c.ReleaseIsolation).
-				put("kvm", c.KVM))
+				put("kvm", c.KVM).
+				put("pullsBeforeDrain", c.PullsBeforeDrain)
+			if c.RenewsSignIn {
+				caps.put("renewsSignIn", true)
+			}
+			m.put("capabilities", caps)
 		}
 		if len(f.HeldLeases) > 0 {
 			m.put(HeldField, f.HeldLeases)
 		}
 	case Reserve, Heartbeat, Nothing, ProbeLogin:
+	case UpgradeReady:
+		m.put("version", f.Version)
 	case Ack:
 		m.put("capabilityVersion", f.CapabilityVersion)
 		m.put("slots", f.Slots)
@@ -165,6 +172,9 @@ func encode(frame Frame) *object {
 		m.putPresent("requestId", f.RequestID)
 	case SignIn:
 		m.put("signInId", f.SignInID).put("harness", f.Harness)
+		if f.Renew {
+			m.put("renew", true)
+		}
 	case SignInCode:
 		m.put("signInId", f.SignInID).put("code", f.Code)
 	case SignInCancel:
@@ -662,12 +672,13 @@ var decoders map[string]func(*object) Frame
 
 func init() {
 	decoders = map[string]func(*object) Frame{
-		TypeHello:     decodeHello,
-		TypeReserve:   func(*object) Frame { return Reserve{} },
-		TypeHeartbeat: func(*object) Frame { return Heartbeat{} },
-		TypeAck:       decodeAck,
-		TypeBacklog:   func(o *object) Frame { return Backlog{Queued: intVal(o, "queued")} },
-		TypeNothing:   func(*object) Frame { return Nothing{} },
+		TypeHello:        decodeHello,
+		TypeReserve:      func(*object) Frame { return Reserve{} },
+		TypeHeartbeat:    func(*object) Frame { return Heartbeat{} },
+		TypeUpgradeReady: func(o *object) Frame { return UpgradeReady{Version: str(o, "version")} },
+		TypeAck:          decodeAck,
+		TypeBacklog:      func(o *object) Frame { return Backlog{Queued: intVal(o, "queued")} },
+		TypeNothing:      func(*object) Frame { return Nothing{} },
 		TypeUpgrade: func(o *object) Frame {
 			return Upgrade{Version: str(o, "version"), Image: str(o, "image"), SHA256: str(o, "sha256")}
 		},
@@ -685,7 +696,7 @@ func init() {
 		TypeProbeLogin:  func(*object) Frame { return ProbeLogin{} },
 		TypeHealthCheck: func(o *object) Frame { return HealthCheck{RequestID: str(o, "requestId")} },
 		TypeSignIn: func(o *object) Frame {
-			return SignIn{SignInID: required(o, "signInId"), Harness: required(o, "harness")}
+			return SignIn{SignInID: required(o, "signInId"), Harness: required(o, "harness"), Renew: boolVal(o, "renew")}
 		},
 		TypeSignInCode: func(o *object) Frame {
 			return SignInCode{SignInID: required(o, "signInId"), Code: required(o, "code")}
@@ -784,6 +795,8 @@ func decodeHello(o *object) Frame {
 			Buildkit:         boolVal(c, "buildkit"),
 			ReleaseIsolation: boolVal(c, "releaseIsolation"),
 			KVM:              boolVal(c, "kvm"),
+			PullsBeforeDrain: boolVal(c, "pullsBeforeDrain"),
+			RenewsSignIn:     boolVal(c, "renewsSignIn"),
 		}
 	}
 	h.HeldLeases = stringList(o, HeldField)

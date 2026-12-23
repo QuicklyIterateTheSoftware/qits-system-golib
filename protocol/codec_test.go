@@ -239,6 +239,58 @@ func TestStringsAreEscapedAsJacksonEscapesThem(t *testing.T) {
 	}
 }
 
+func TestASignInsRenewIsWrittenOnlyWhenTrue(t *testing.T) {
+	const plain = `{"type":"signIn","signInId":"s","harness":"claude"}`
+	const renew = `{"type":"signIn","signInId":"s","harness":"claude","renew":true}`
+	for want, frame := range map[string]protocol.SignIn{
+		plain: {SignInID: "s", Harness: "claude"},
+		renew: {SignInID: "s", Harness: "claude", Renew: true},
+	} {
+		got, err := protocol.Encode(frame)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got) != want {
+			t.Errorf("got %s\nwant %s", got, want)
+		}
+	}
+	if s := decode(t, renew).(protocol.SignIn); !s.Renew {
+		t.Errorf("decoded: %+v", s)
+	}
+	for _, in := range []string{
+		plain,
+		`{"type":"signIn","signInId":"s","harness":"claude","renew":null}`,
+		`{"type":"signIn","signInId":"s","harness":"claude","renew":"true"}`,
+	} {
+		if s := decode(t, in).(protocol.SignIn); s.Renew {
+			t.Errorf("%s: %+v", in, s)
+		}
+	}
+}
+
+func TestRenewsSignInIsWrittenAfterPullsBeforeDrainOnlyWhenTrue(t *testing.T) {
+	got, err := protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{RenewsSignIn: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"pullsBeforeDrain":false,"renewsSignIn":true}`) {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); !h.Capabilities.RenewsSignIn {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+	got, err = protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "renewsSignIn") {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); h.Capabilities.RenewsSignIn {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+}
+
 func TestNumbersAreWrittenAsJavaWritesThem(t *testing.T) {
 	for in, want := range map[float64]string{
 		0: "0.0", 2: "2.0", 37.5: "37.5", 0.001: "0.001", 0.0001: "1.0E-4", 1e7: "1.0E7",
@@ -268,7 +320,7 @@ func TestNumbersAreWrittenAsJavaWritesThem(t *testing.T) {
 func TestAHelloIsReadAsTheHostReadsIt(t *testing.T) {
 	h := decode(t, `{"type":"hello","runnerVersion":"v","capabilityVersion":1,"slots":2,`+
 		`"capabilities":{"docker":true,"arch":"amd64","os":"linux","labels":{"x":"y"},"slots":2,"future":1},"heldLeases":["a",null]}`).(protocol.Hello)
-	if !reflect.DeepEqual(h.HeldLeases, []string{"a", ""}) || h.Capabilities.KVM || h.Capabilities.EngineID != nil {
+	if !reflect.DeepEqual(h.HeldLeases, []string{"a", ""}) || h.Capabilities.KVM || h.Capabilities.PullsBeforeDrain || h.Capabilities.EngineID != nil {
 		t.Errorf("%+v %+v", h, h.Capabilities)
 	}
 	if got := reason(t, `{"type":"hello","capabilities":{"labels":[]}}`); got != protocol.ReasonMalformed {
@@ -276,6 +328,29 @@ func TestAHelloIsReadAsTheHostReadsIt(t *testing.T) {
 	}
 	if got := reason(t, `{"type":"hello","capabilities":"x"}`); got != protocol.ReasonMalformed {
 		t.Errorf("capabilities that are no object: %s", got)
+	}
+}
+
+func TestPullsBeforeDrainIsWrittenAfterKvmAndUpgradeReadyAlwaysNamesItsVersion(t *testing.T) {
+	got, err := protocol.Encode(protocol.Hello{Capabilities: &protocol.Capabilities{PullsBeforeDrain: true}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), `"kvm":false,"pullsBeforeDrain":true}`) {
+		t.Errorf("hello: %s", got)
+	}
+	if h := decode(t, string(got)).(protocol.Hello); !h.Capabilities.PullsBeforeDrain {
+		t.Errorf("decoded: %+v", h.Capabilities)
+	}
+	got, err = protocol.Encode(protocol.UpgradeReady{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := `{"type":"upgradeReady","version":null}`; string(got) != want {
+		t.Errorf("got %s want %s", got, want)
+	}
+	if u := decode(t, string(got)).(protocol.UpgradeReady); u.Version != nil {
+		t.Errorf("decoded: %+v", u)
 	}
 }
 

@@ -57,6 +57,7 @@ var (
 	sweep     = contracts.OnSchedule("StaleResolverSweep.sweep")
 	logins    = contracts.OnSchedule("TargetLoginEvents.reconcile")
 	create    = contracts.OnOperation("createWorkspace")
+	adhoc     = contracts.OnOperation("runAdhocAgent")
 )
 
 // The three tenants' pacts: every call of the leases client, in the states
@@ -86,6 +87,22 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: reconcile, State: NoSuchLease, Call: GetLease},
 			{Trigger: stop, State: NoSuchLease, Call: EndLease, Reason: "stop-container by alice"},
 			{Trigger: remove, State: NoSuchWorkVolume, Call: PurgeWorkVolume},
+			// qits-4754: a workspace on its person's own machine.
+			{Trigger: start, State: QueuedAdhocLease, Call: CreateLease, Variant: "adhoc"},
+			{Trigger: reconcile, State: RunningAdhocLease, Call: GetLease, Variant: "adhoc", Reads: []string{"id", "state", "holder", "host"}},
+			{Trigger: stop, State: QueuedAdhocLease, Call: EndLease, Variant: "unclaimed"},
+			{Trigger: stop, State: RunningAdhocLease, Call: EndLease, Variant: "claimed"},
+		}},
+		// qits-4754: the holder's CLI.
+		{"qits-platform-access-monorepo", []Row{
+			{Trigger: adhoc, State: UnclaimedAdhocLeaseOfTheCaller, Call: ClaimLease},
+			{Trigger: adhoc, State: ClaimedAdhocLeaseOfTheCaller, Call: ClaimLease, Variant: "again"},
+			{Trigger: adhoc, State: AdhocLeaseOfTheCallerClaimedElsewhere, Call: ClaimLease, Variant: "elsewhere"},
+			{Trigger: adhoc, State: EndedAdhocLeaseOfTheCaller, Call: ClaimLease, Variant: "ended"},
+			{Trigger: adhoc, State: ClaimedAdhocLeaseOfTheCaller, Call: ReportLease},
+			{Trigger: adhoc, State: UnclaimedAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "unclaimed"},
+			{Trigger: adhoc, State: EndingAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "ending"},
+			{Trigger: adhoc, State: EndedAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "ended"},
 		}},
 		{"qits-projects-goservice", []Row{
 			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: CreateLease},
@@ -215,7 +232,7 @@ func TestTheWorkspacesPactSendsTheRecordedRequest(t *testing.T) {
 	if err := json.Unmarshal(raw, &pact); err != nil {
 		t.Fatal(err)
 	}
-	if len(pact.Interactions) != 16 {
+	if len(pact.Interactions) != 20 {
 		t.Fatalf("%d interactions", len(pact.Interactions))
 	}
 	for _, i := range pact.Interactions {
@@ -377,6 +394,11 @@ func TestTheProbeHoldsTheOutcomeToTheRecordedStatus(t *testing.T) {
 	bad.Status = 200
 	if err := caller(Row{Call: ReplaceLeaseSpec})(context.Background(), "http://127.0.0.1:1", bad); err == nil || !strings.Contains(err.Error(), "no LeaseSpec") {
 		t.Errorf("a bad recorded spec: %v", err)
+	}
+	for call, want := range map[Call]string{ClaimLease: "no Claim", ReportLease: "no Report"} {
+		if err := caller(Row{Call: call})(context.Background(), "http://127.0.0.1:1", bad); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("a bad recorded %s: %v", call, err)
+		}
 	}
 	if err := caller(Row{Call: "leaseLogs"})(context.Background(), "http://127.0.0.1:1", bad); err == nil {
 		t.Error("an unknown call passed")

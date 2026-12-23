@@ -6,7 +6,7 @@
 //
 // The files are the source, edited by hand together with the protocol codec;
 // they were first written by the Java runner's codec, which this package was
-// ported from. See README.md.
+// ported from, which was archived on 2026-12-23 (qits-4294). See README.md.
 package goldenframes
 
 import (

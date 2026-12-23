@@ -149,6 +149,37 @@ func calls(t *testing.T) []apiCall {
 			},
 		},
 		{
+			name: "CreateAdhocLease", method: "POST", path: "/system/api/leases", status: 201,
+			body:   `{"slotType":"ADHOC","ownerRef":"18","workKey":"ws-18","priority":0,"spec":{"image":"registry/qits/workspace:1"},"holder":"contract-holder"}`,
+			answer: recordedAnswer(t, "a-queued-adhoc-lease/createLease.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				l, err := c.CreateLease(ctx, CreateLease{
+					SlotType: SlotAdhoc, OwnerRef: "18", WorkKey: "ws-18", Holder: "contract-holder",
+					Spec: LeaseSpec{Image: "registry/qits/workspace:1"},
+				})
+				return l.SlotType == SlotAdhoc && l.State == StateQueued && l.Holder == "contract-holder" && l.Host == "" && l.Spec == nil, err
+			},
+		},
+		{
+			name: "ClaimLease", method: "POST", path: "/system/api/leases/" + leaseID + "/claim", status: 200,
+			body:   `{"claimant":"contract-cli","host":"laptop"}`,
+			answer: recordedAnswer(t, "an-unclaimed-adhoc-lease-of-the-caller/claimLease.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				got, err := c.ClaimLease(ctx, leaseID, Claim{Claimant: "contract-cli", Host: "laptop"})
+				return got.Lease.State == StateGranted && got.Lease.Host == "laptop" && got.Lease.Spec == nil &&
+					got.Spec.Env["QITS_TOKEN"] == "qits_tok_lease" && got.Spec.Limits.Memory == "4g", err
+			},
+		},
+		{
+			name: "ReportLease", method: "POST", path: "/system/api/leases/" + leaseID + "/report", status: 200,
+			body:   `{"claimant":"contract-cli","state":"RUNNING"}`,
+			answer: recordedAnswer(t, "a-claimed-adhoc-lease-of-the-caller/reportLease.json"),
+			run: func(ctx context.Context, c *Client) (bool, error) {
+				l, err := c.ReportLease(ctx, leaseID, Report{Claimant: "contract-cli", State: StateRunning})
+				return l.State == StateRunning && l.Host == "laptop", err
+			},
+		},
+		{
 			name: "PurgeWorkVolume", method: "DELETE", path: "/system/api/work-volumes/ws-17", status: 202, optional: true,
 			missing: "No work volume ws-17",
 			answer:  recordedAnswer(t, "an-unused-workspace-work-volume/purgeWorkVolume.json"),

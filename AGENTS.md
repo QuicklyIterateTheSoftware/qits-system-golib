@@ -35,7 +35,7 @@ when the ci-slot image moves, never above it. `leasepact` links libpact_ffi
   runner wire: qits-system-goservice and the Go runner read both from here.
   The frames are edited by hand; to add or change one, edit its JSON and the
   codec in `protocol` in the same change, then run golib's tests. (The wire
-  was ported from the Java runner, which is being archived as of 2026-12-24;
+  was ported from the Java runner, which was archived on 2026-12-23 (qits-4294);
   nothing is copied from it any more.)
 - **`leasepact` is test-only.** It links pact-go (CGO); never import it from
   code a binary links.

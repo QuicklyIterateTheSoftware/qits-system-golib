@@ -152,6 +152,21 @@ eventstream.Listener{
   queued work and waiting growths move at once. It never makes a lease;
   `found` is false when the lease no longer waits or runs.
 
+- **A lease on a person's own machine** (qits-4754). The owner creates a
+  `SlotAdhoc` lease with `Holder`, the `sub` of the person's token; it waits
+  QUEUED, on no target, until that person's CLI claims it. A client with the
+  person's token calls `ClaimLease(ctx, id, Claim{Claimant, Host})`, which
+  alone answers the unredacted spec, and then `ReportLease(ctx, id,
+  Report{Claimant, State})` again and again while the container runs.
+  - Only the token the person got by signing in works, not one of an agent, a
+    desk or a service. `Env` goes to the container only; the CLI adds no mount,
+    privilege or network because of the spec.
+  - The answer is `StateEnding`: stop the container, report `StateEnded`.
+  - `CodeLeaseEnded` (410): the lease is over; stop, or ask for a new one.
+  - No report for 10 minutes ends the lease.
+  - A last report of `StateExited`, `StateFailed` or `StateEnded` leaves the
+    lease EXITED or FAILED until its owner ends it.
+
 - **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.
@@ -284,10 +299,17 @@ case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
 - **This package and its golden frames are the authority.** The wire was
   ported from the Java runner's codec (qits-runner-protocol's `RunnerCodec`,
   qits-system-runner-protocol's `SystemRunnerCodec` and its
-  `SystemRunnerAck`/`SystemRunnerCapabilities`), which is being archived as of
-  2026-12-24; field names, key order, what is left out while null, enum
+  `SystemRunnerAck`/`SystemRunnerCapabilities`), which was archived on
+  2026-12-23 (qits-4294); field names, key order, what is left out while null, enum
   spellings, number formats and what is refused still follow what it did, and
   the package doc says how.
+- **Pull before drain** (qits-4786). A runner whose Hello says
+  `pullsBeforeDrain` pulls its new image while it still serves, drains only
+  after the pull succeeds and says so with `UpgradeReady` (`upgradeReady`,
+  `version`); qits-system keeps such a runner serving until then.
+- **Renewing a sign-in** (qits-4997). A runner whose Hello says
+  `renewsSignIn` honours a `SignIn`'s `renew`: it signs in again although a
+  login is present. Both keys are written only when true.
 - **The golden frames** in `protocol/goldenframes/frames/` are the source,
   edited by hand: qits-system-goservice and the Go runner
   (qits-system-runner-godaemon) both read them from here. To add or change a

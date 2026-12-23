@@ -49,6 +49,10 @@ const (
 	TargetCapacity   Call = "getTargetCapacity"
 	LeaseLogPage     Call = "leaseLogPage"
 
+	// qits-4754: the holder's CLI claims an ADHOC lease and reports on it.
+	ClaimLease  Call = "claimLease"
+	ReportLease Call = "reportLease"
+
 	// qits-3601: commands in a RELEASE lease, its memory in place, and the
 	// standing release preparer.
 	StartLeaseExec        Call = "startLeaseExec"
@@ -102,6 +106,19 @@ const (
 	// sends spec.mountPolicy GIT_READ_ONLY, and its startLeaseExec sends
 	// secretFiles. The target's runner reports releaseIsolation.
 	RunningReleaseLeaseWithReadOnlyGitStore = "a running release lease with a read-only git store"
+
+	// ADHOC leases (qits-4754) as their owner app, a WORKSPACE tenant, sees them.
+	QueuedAdhocLease  = "a queued adhoc lease"
+	RunningAdhocLease = "a running adhoc lease"
+	// ADHOC leases as their holder's CLI sees them: the caller is the holder.
+	// ClaimedAdhocLeaseOfTheCaller is GRANTED to the recorded claimant. The last three
+	// record the refusals LEASE_CLAIMED, LEASE_ENDING (of a claim; a report
+	// answers the ENDING lease) and LEASE_ENDED.
+	UnclaimedAdhocLeaseOfTheCaller        = "an unclaimed adhoc lease of the caller"
+	ClaimedAdhocLeaseOfTheCaller          = "a claimed adhoc lease of the caller"
+	AdhocLeaseOfTheCallerClaimedElsewhere = "an adhoc lease of the caller claimed elsewhere"
+	EndingAdhocLeaseOfTheCaller           = "an ending adhoc lease of the caller"
+	EndedAdhocLeaseOfTheCaller            = "an ended adhoc lease of the caller"
 )
 
 // Row is one call the service makes through leases.Client.
@@ -139,6 +156,10 @@ func DefaultReads(c Call) []string {
 	case TargetCapacity:
 		return []string{"slotType", "held", "queued", "grantable",
 			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}
+	case ClaimLease:
+		return []string{"lease.id", "lease.ownerRef", "lease.state", "spec.image", "spec.env", "spec.user", "spec.limits.memory"}
+	case ReportLease:
+		return []string{"id", "state"}
 	case HoldWorkVolume:
 		return []string{"workKey", "targetId", "volumeName"}
 	case LeaseLogPage:
@@ -296,7 +317,7 @@ var known = map[Call]bool{
 	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
 	LeaseLogPage: true, StartLeaseExec: true, ListLeaseExecs: true, GetLeaseExec: true, CancelLeaseExec: true,
 	LeaseExecLogPage: true, ResizeLeaseMemory: true, PutReleasePreparer: true, GetReleasePreparer: true,
-	DeleteReleasePreparer: true,
+	DeleteReleasePreparer: true, ClaimLease: true, ReportLease: true,
 }
 
 func optional(c Call) bool {
@@ -344,6 +365,20 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 			return false, "", fmt.Errorf("leasepact: the recorded spec in '%s' is no LeaseSpec: %w", op.State, err)
 		}
 		l, err := c.ReplaceLeaseSpec(ctx, leaseID, req.Spec)
+		return err == nil, l.ID, err
+	case ClaimLease:
+		var req leases.Claim
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded claim in '%s' is no Claim: %w", op.State, err)
+		}
+		got, err := c.ClaimLease(ctx, leaseID, req)
+		return err == nil, got.Lease.ID, err
+	case ReportLease:
+		var req leases.Report
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded report in '%s' is no Report: %w", op.State, err)
+		}
+		l, err := c.ReportLease(ctx, leaseID, req)
 		return err == nil, l.ID, err
 	case PurgeWorkVolume:
 		_, found, err := c.PurgeWorkVolume(ctx, op.Params["workKey"])

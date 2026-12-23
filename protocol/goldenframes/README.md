@@ -11,5 +11,5 @@ in the same change, then run golib's tests (`go test ./...`):
 re-encodes to the same bytes.
 
 The frames were first written by the Java runner's codec, which this package
-was ported from; that runner is being archived as of 2026-12-24 and is no
-longer the authority for them.
+was ported from; that runner was archived on 2026-12-23 (qits-4294) and is
+no longer the authority for them.

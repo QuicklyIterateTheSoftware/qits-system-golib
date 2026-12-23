@@ -10,8 +10,8 @@ import (
 // targets APIs. A refusal without one has Code "".
 const (
 	CodeLeaseExists      = "LEASE_EXISTS"        // 409: a live lease holds this owner ref or work key
-	CodeLeaseEnding      = "LEASE_ENDING"        // 409: the spec of an ENDING or ENDED lease
-	CodeLeaseNotRunning  = "LEASE_NOT_RUNNING"   // 409: a refresh of a lease that is not RUNNING
+	CodeLeaseEnding      = "LEASE_ENDING"        // 409: the spec of an ENDING or ENDED lease, or a claim of an ENDING one
+	CodeLeaseNotRunning  = "LEASE_NOT_RUNNING"   // 409: a refresh of a lease that is not RUNNING, or a claim of an EXITED or FAILED one
 	CodeWorkVolumeInUse  = "WORK_VOLUME_IN_USE"  // 409: a live lease uses the volume
 	CodeNotATenant       = "NOT_A_TENANT"        // 403: the caller leases no slot type
 	CodeSlotTypeNotYours = "SLOT_TYPE_NOT_YOURS" // 403: the caller leases another slot type
@@ -45,6 +45,13 @@ const (
 	CodeCapabilityUnsupported = "CAPABILITY_UNSUPPORTED" // 409: a hold that names a target reporting a required capability as not true
 	CodeUnknownCapability     = "UNKNOWN_CAPABILITY"     // 400: a required capability qits-system does not know
 	CodeReleaseTargetsBusy    = "RELEASE_TARGETS_BUSY"   // 409: every release target is full, or none reports the required capabilities; ask again later
+
+	// qits-4754: ADHOC leases.
+	CodeLeaseClaimed    = "LEASE_CLAIMED"      // 409: another installation claimed it; or a new spec for a claimed lease
+	CodeLeaseNotClaimed = "LEASE_NOT_CLAIMED"  // 409: a report before the claim
+	CodeLeaseEnded      = "LEASE_ENDED"        // 410: a claim or a report of a lease that is over; stop, or ask for a new one
+	CodeLeaseIsAdhoc    = "LEASE_IS_ADHOC"     // 409: a refresh, a command or a log of an ADHOC lease, which no target runs
+	CodeNotAnAdhocLease = "NOT_AN_ADHOC_LEASE" // 409: a claim or a report of a lease a target runs
 
 	// qits-3510.
 	CodeMountPolicyNotAllowed       = "MOUNT_POLICY_NOT_ALLOWED"      // 400: a mountPolicy on a lease that is not a RELEASE request's
