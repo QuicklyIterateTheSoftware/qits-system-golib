@@ -294,6 +294,9 @@ func DockerOps() []DockerOp { return append([]DockerOp(nil), dockerOps...) }
 // SlotTypes is every slot type this version knows, in the Java constants' order.
 func SlotTypes() []SlotType { return append([]SlotType(nil), slotTypes...) }
 
+// SignInStates is every sign-in state this version knows, in the Java constants' order.
+func SignInStates() []SignInState { return append([]SignInState(nil), signInStates...) }
+
 func known[T ~string](v T, all []T) bool {
 	for _, a := range all {
 		if a == v {

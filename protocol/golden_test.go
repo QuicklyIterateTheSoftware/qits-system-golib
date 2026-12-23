@@ -38,8 +38,7 @@ func TestEveryGoldenFrameDecodesAndReEncodesByteForByte(t *testing.T) {
 }
 
 // TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType keeps the goldens whole:
-// a frame, docker op or slot type added without a golden fails here, and so
-// does a golden set with no signInProgress frame in a required sign-in state.
+// a frame, docker op, slot type or sign-in state added without a golden fails here.
 func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 	types := map[string]bool{}
 	for _, typ := range []string{
@@ -61,10 +60,10 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 	for _, s := range protocol.SlotTypes() {
 		slots[s] = false
 	}
-	// Only EXPIRED has a golden so far. The other states (STARTING, SUCCEEDED,
-	// CANCELLED) have none yet; that is qits-4847.
-	required := []protocol.SignInState{protocol.SignInExpired}
-	signInStates := map[protocol.SignInState]bool{}
+	signIns := map[protocol.SignInState]bool{}
+	for _, s := range protocol.SignInStates() {
+		signIns[s] = false
+	}
 	for _, name := range goldenframes.Names() {
 		golden, _ := goldenframes.Frame(name)
 		frame, err := protocol.Decode(golden)
@@ -80,12 +79,7 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 				slots[l.SlotType] = true
 			}
 		case protocol.SignInProgress:
-			signInStates[f.State] = true
-		}
-	}
-	for _, state := range required {
-		if !signInStates[state] {
-			t.Errorf("no golden signInProgress frame with state %s", state)
+			signIns[f.State] = true
 		}
 	}
 	for typ, seen := range types {
@@ -101,6 +95,11 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 	for s, seen := range slots {
 		if !seen {
 			t.Errorf("no golden estate lease of slot type %s", s)
+		}
+	}
+	for s, seen := range signIns {
+		if !seen {
+			t.Errorf("no golden signInProgress frame with state %s", s)
 		}
 	}
 }
