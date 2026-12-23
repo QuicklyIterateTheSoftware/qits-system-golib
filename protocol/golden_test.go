@@ -8,9 +8,9 @@ import (
 	"qits.wohlben.eu/qits-system-golib/protocol/goldenframes"
 )
 
-// TestEveryGoldenFrameDecodesAndReEncodesByteForByte holds the Go codec to the
-// Java one: every golden frame, written by the Java codec, decodes into its
-// typed frame and encodes back to exactly the same bytes.
+// TestEveryGoldenFrameDecodesAndReEncodesByteForByte holds the codec to the
+// golden frames: every one decodes into its typed frame and encodes back to
+// exactly the same bytes.
 func TestEveryGoldenFrameDecodesAndReEncodesByteForByte(t *testing.T) {
 	names := goldenframes.Names()
 	if len(names) == 0 {

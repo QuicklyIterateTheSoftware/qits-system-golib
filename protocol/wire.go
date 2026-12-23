@@ -2,11 +2,12 @@
 // qits-system and a target runner exchange, in both directions, as typed Go
 // values, and the codec that turns them into JSON text frames and back.
 //
-// It spells each frame exactly as the Java codec does (qits-runner-protocol's
-// RunnerCodec for the lifecycle frames, qits-system-runner-protocol's
-// SystemRunnerCodec for the target frames, SystemRunnerAck and
-// SystemRunnerCapabilities for the Ack and Hello extensions), which is what
-// runs on every target today:
+// It spells each frame exactly as the Java codec it was ported from did
+// (qits-runner-protocol's RunnerCodec for the lifecycle frames,
+// qits-system-runner-protocol's SystemRunnerCodec for the target frames,
+// SystemRunnerAck and SystemRunnerCapabilities for the Ack and Hello
+// extensions), so a frame's spelling did not change when the Go runner replaced
+// the Java one:
 //
 //   - "type" first, then each field in the Java record's order.
 //   - A nullable field is written as null, except the fields the Java codec
@@ -21,14 +22,12 @@
 //
 // Maps whose key order is not the codec's own (a spec's env, an image build's
 // args, the registry mirrors, a capability's labels, a check's data) are Go
-// maps and are written with their keys sorted. The Java codec keeps their
-// arrival order; the two agree whenever the sender sorted them, which the
-// golden frames do.
+// maps and are written with their keys sorted. (The Java codec kept their
+// arrival order; the two agreed whenever the sender sorted them, which the
+// golden frames do.)
 //
-// The golden frames in goldenframes are written by the Java codec and are
-// identical to qits-system-runner-daemon's
-// system-runner-protocol/src/test/resources/golden-frames/; every one decodes
-// here and re-encodes to the same bytes.
+// The golden frames in goldenframes are the wire's source, edited by hand with
+// this codec; every one decodes here and re-encodes to the same bytes.
 package protocol
 
 // CapabilityVersion is the capability version a target runner announces in its
@@ -133,7 +132,7 @@ const (
 )
 
 // The removed slot types: an Estate lease of either is dropped on decode, as
-// the Java codec drops it (qits-4010, qits-4213).
+// the Java codec dropped it (qits-4010, qits-4213).
 const (
 	removedSlotCI    = "CI"
 	removedSlotAgent = "AGENT"
@@ -163,8 +162,8 @@ type MountPolicy string
 
 const MountGitReadOnly MountPolicy = "GIT_READ_ONLY"
 
-// HostCleanupScope is an Estate's hostCleanup (qits-4261). The Java codec
-// carries any string; these are the two qits-system sends.
+// HostCleanupScope is an Estate's hostCleanup (qits-4261). The codec carries
+// any string; these are the two qits-system sends.
 const (
 	HostCleanupOwn  = "OWN"
 	HostCleanupNode = "NODE"

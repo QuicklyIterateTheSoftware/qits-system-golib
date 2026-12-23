@@ -14,8 +14,8 @@ import (
 	"unicode/utf8"
 )
 
-// The JSON layer, shaped like the one both Java peers use (Jackson, and Vert.x
-// on top of it): objects keep their keys in order, a number is read as Java
+// The JSON layer, shaped like the one the Java peers used (Jackson, and Vert.x
+// on top of it), which the wire's spelling was fixed by: objects keep their keys in order, a number is read as Java
 // reads it (an integer as int, long or BigInteger by size, anything else as a
 // double) and written as Java writes it.
 

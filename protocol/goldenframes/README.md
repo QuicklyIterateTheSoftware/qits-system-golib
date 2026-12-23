@@ -1,11 +1,15 @@
 # goldenframes
 
-`frames/` is a copy of qits-system-runner-daemon's
-`system-runner-protocol/src/test/resources/golden-frames/`, and the two copies
-must stay identical: change both in the same campaign.
+`frames/` is the source of the target runner's golden wire frames: one JSON
+file per frame variant, edited by hand. qits-system-goservice and the Go runner
+(qits-system-runner-godaemon) both read them from this module, through
+`goldenframes.FS`; neither keeps a copy of its own.
 
-The Java codec is the authority. Its `GoldenFramesTest` writes the files from
-its catalog of frames (`./mvnw -pl system-runner-protocol test
--Dtest=GoldenFramesTest -Dgolden.update=true`); copy them here, then
+To add or change a frame, edit its JSON file here and the codec in `protocol`
+in the same change, then run golib's tests (`go test ./...`):
 `go test ./protocol/...` checks that every frame decodes into its Go type and
 re-encodes to the same bytes.
+
+The frames were first written by the Java runner's codec, which this package
+was ported from; that runner is being archived as of 2026-12-24 and is no
+longer the authority for them.

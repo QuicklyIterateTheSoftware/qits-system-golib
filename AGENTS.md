@@ -30,13 +30,13 @@ when the ci-slot image moves, never above it. `leasepact` links libpact_ffi
 - **Lease placement only.** No admin or DIRECT placement, and nothing about
   qits-containers or Docker (owner ruling, epic qits-3328).
   The one exception is `protocol`, the target runner's wire (qits-4294): it
-  carries the runner's docker frames as the Java codec spells them, and
-  never runs docker.
-- **`protocol` follows the Java codec**, and `protocol/goldenframes/frames/`
-  is a copy of qits-system-runner-daemon's
-  `system-runner-protocol/src/test/resources/golden-frames/`: the two must stay
-  identical. Regenerate them there (`-Dgolden.update=true`), copy them here,
-  and run `go test ./protocol/...`.
+  carries the runner's docker frames, and never runs docker.
+- **`protocol` and `protocol/goldenframes/frames/` are the source** of the
+  runner wire: qits-system-goservice and the Go runner read both from here.
+  The frames are edited by hand; to add or change one, edit its JSON and the
+  codec in `protocol` in the same change, then run golib's tests. (The wire
+  was ported from the Java runner, which is being archived as of 2026-12-24;
+  nothing is copied from it any more.)
 - **`leasepact` is test-only.** It links pact-go (CGO); never import it from
   code a binary links.
 - **Golden masters.** `testdata/golden-masters/qits-system` is a copy of

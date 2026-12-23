@@ -1,13 +1,12 @@
 // Package goldenframes holds the target runner's golden wire frames: one JSON
-// text frame per frame variant, in both directions, as the Java codec
-// (qits-system-runner-daemon's SystemRunnerCodec) writes it. They are what the
-// protocol package's tests decode and re-encode byte for byte, and what any
-// other Go side of the wire (qits-system-goservice) can test its own encoding
-// against.
+// text frame per frame variant, in both directions. They are what the protocol
+// package's tests decode and re-encode byte for byte, and what each Go side of
+// the wire (qits-system-goservice and the Go runner, qits-system-runner-godaemon)
+// tests its own encoding against.
 //
-// The files are a copy of qits-system-runner-daemon's
-// system-runner-protocol/src/test/resources/golden-frames/; the two copies must
-// stay identical. See README.md.
+// The files are the source, edited by hand together with the protocol codec;
+// they were first written by the Java runner's codec, which this package was
+// ported from. See README.md.
 package goldenframes
 
 import (

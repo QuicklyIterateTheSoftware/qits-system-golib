@@ -149,7 +149,10 @@ type Backlog struct{ Queued int }
 type Nothing struct{}
 
 // Upgrade tells a runner to become the pinned version. Each field is always
-// written, null when nil. FROZEN: see the Java Upgrade.
+// written, null when nil. FROZEN: the type and its three string fields are how
+// an installed runner of any older version is told to become the current one,
+// so none may be renamed, retyped or removed (as the Java runner's Upgrade
+// recorded); a field may only be added.
 type Upgrade struct {
 	Version *string
 	Image   *string
