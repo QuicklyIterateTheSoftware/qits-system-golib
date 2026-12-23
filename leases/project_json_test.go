@@ -39,3 +39,14 @@ func TestProjectSessionsRefusal(t *testing.T) {
 		t.Error("a 409 PROJECT_SESSIONS_UNSUPPORTED reads permanent")
 	}
 }
+
+// qits-4739: a spec without its project is refused for good: the owner must name it.
+func TestProjectRequiredRefusal(t *testing.T) {
+	var err error = &Refused{Op: "create a lease", Status: 400, Code: CodeProjectRequired}
+	if !HasCode(err, "PROJECT_REQUIRED") {
+		t.Errorf("%v", err)
+	}
+	if r, _ := AsRefused(err); !r.Permanent() {
+		t.Error("a 400 PROJECT_REQUIRED reads as one that can clear")
+	}
+}

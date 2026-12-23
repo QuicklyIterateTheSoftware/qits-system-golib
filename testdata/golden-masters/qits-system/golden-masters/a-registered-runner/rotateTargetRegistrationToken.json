@@ -25,7 +25,9 @@
     "login": {
       "claude": "UNKNOWN",
       "kimi": "UNKNOWN",
-      "checkedAt": null
+      "checkedAt": null,
+      "readAt": null,
+      "unansweredSince": null
     },
     "credentialVolume": null,
     "loginCommand": null,
@@ -40,6 +42,12 @@
     "quarantineReason": "awaiting first health check",
     "quarantinedAt": "2026-01-01T00:00:00Z",
     "runnerVersion": null,
+    "runnerImage": null,
+    "runnerPin": {
+      "version": "frozen-token-1",
+      "image": "registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1",
+      "source": "SERVICE"
+    },
     "hostname": null,
     "engineId": null,
     "registered": true,
@@ -67,11 +75,11 @@
     "artifactsMirror": false,
     "imageMirror": false,
     "mirrorResets": {
-      "git": {
+      "artifacts": {
         "generation": 0,
         "requestedAt": null
       },
-      "artifacts": {
+      "git": {
         "generation": 0,
         "requestedAt": null
       },
@@ -80,6 +88,7 @@
         "requestedAt": null
       }
     },
+    "hostCleanup": "OWN",
     "releaseMemory": null,
     "unstartedLease": null,
     "maintenance": {
@@ -96,5 +105,5 @@
     "maintenanceSchedules": []
   },
   "registrationToken": "qits_tok_suite-1",
-  "installLine": "curl -fsSL -H 'Authorization: Bearer qits_tok_suite-1' https://system.qits.wohlben.eu/system/api/targets/install.sh | sudo env QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID='00000000-0000-4000-8000-000000000001' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='2' sh"
+  "installLine": "curl -fsSL https://public.qits.wohlben.eu/onboarding | sudo env QITS_ONBOARDING_TOKEN='qits_onb_t_suite-0000000000000000000000000000000000001' QITS_SYSTEM_RUNNER_URL='https://system.qits.wohlben.eu' QITS_SYSTEM_RUNNER_ID='00000000-0000-4000-8000-000000000001' QITS_SYSTEM_RUNNER_REGISTRATION_TOKEN='qits_tok_suite-1' QITS_SYSTEM_RUNNER_SLOTS='2' sh"
 }

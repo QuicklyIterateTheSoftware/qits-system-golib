@@ -31,7 +31,9 @@
               "$.createdAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -91,7 +93,9 @@
               "$.maintenanceWindow.setAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           },
@@ -218,6 +222,66 @@
           "file": "a-connected-target-with-a-lease-container/execInTargetContainer.json",
           "frozen": {
             "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "gcTargetBuildCache",
+          "method": "POST",
+          "path": "/system/api/targets/{targetId}/docker/gc/build-cache",
+          "body": {
+            "dryRun": true
+          },
+          "status": 200,
+          "file": "a-connected-target-with-a-lease-container/gcTargetBuildCache.json",
+          "frozen": {
+            "ids": [
+              "$.targetId"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "gcTargetImages",
+          "method": "POST",
+          "path": "/system/api/targets/{targetId}/docker/gc/images",
+          "body": {
+            "dryRun": true,
+            "minAge": "PT2H",
+            "keep": [],
+            "keepPrefixes": [
+              "registry.qits.wohlben.eu/qits/workspace:2026"
+            ]
+          },
+          "status": 200,
+          "file": "a-connected-target-with-a-lease-container/gcTargetImages.json",
+          "frozen": {
+            "ids": [
+              "$.targetId"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "gcTargetVolumes",
+          "method": "POST",
+          "path": "/system/api/targets/{targetId}/docker/gc/volumes",
+          "body": {
+            "dryRun": true,
+            "minAge": "PT1H"
+          },
+          "status": 200,
+          "file": "a-connected-target-with-a-lease-container/gcTargetVolumes.json",
+          "frozen": {
+            "ids": [
+              "$.targetId"
+            ],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -470,7 +534,9 @@
               "$[*].createdAt"
             ],
             "strings": [
-              "$[*].runnerVersion"
+              "$[*].runnerVersion",
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -518,7 +584,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -554,7 +623,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -575,7 +647,10 @@
               "$[*].lastHealthCheckAt",
               "$[*].createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -602,7 +677,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -791,7 +869,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -813,7 +894,10 @@
               "$[*].lastHealthCheckAt",
               "$[*].createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -850,7 +934,8 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000004"
             }
           },
           "status": 201,
@@ -858,7 +943,8 @@
           "frozen": {
             "ids": [
               "$.id",
-              "$.ownerRef"
+              "$.ownerRef",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt"
@@ -961,7 +1047,8 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000003"
             }
           },
           "status": 200,
@@ -969,7 +1056,8 @@
           "frozen": {
             "ids": [
               "$.id",
-              "$.ownerRef"
+              "$.ownerRef",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt"
@@ -1168,14 +1256,16 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000003"
             }
           },
           "status": 201,
           "file": "a-queued-workspace-lease/createLease.json",
           "frozen": {
             "ids": [
-              "$.id"
+              "$.id",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt"
@@ -1267,14 +1357,16 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000003"
             }
           },
           "status": 200,
           "file": "a-queued-workspace-lease/replaceLeaseSpec.json",
           "frozen": {
             "ids": [
-              "$.id"
+              "$.id",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt"
@@ -1340,7 +1432,9 @@
               "$.target.createdAt"
             ],
             "strings": [
-              "$.installLine"
+              "$.installLine",
+              "$.target.runnerPin.version",
+              "$.target.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -1744,7 +1838,8 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000003"
             }
           },
           "status": 200,
@@ -1753,7 +1848,8 @@
             "ids": [
               "$.id",
               "$.ownerRef",
-              "$.targetId"
+              "$.targetId",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt",
@@ -2218,7 +2314,8 @@
               "user": "1000",
               "limits": {
                 "memory": "8g"
-              }
+              },
+              "project": "00000000-0000-4000-8000-000000000003"
             }
           },
           "status": 200,
@@ -2226,7 +2323,8 @@
           "frozen": {
             "ids": [
               "$.id",
-              "$.targetId"
+              "$.targetId",
+              "$.spec.project"
             ],
             "instants": [
               "$.requestedAt",
@@ -2857,6 +2955,183 @@
       ]
     },
     {
+      "name": "a target cleaning its whole node",
+      "slug": "a-target-cleaning-its-whole-node",
+      "params": {
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}",
+          "status": 200,
+          "file": "a-target-cleaning-its-whole-node/getTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "patchTarget",
+          "method": "PATCH",
+          "path": "/system/api/targets/{targetId}",
+          "body": {
+            "hostCleanup": "OWN"
+          },
+          "status": 200,
+          "file": "a-target-cleaning-its-whole-node/patchTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a target pinned to its own runner image",
+      "slug": "a-target-pinned-to-its-own-runner-image",
+      "params": {
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{targetId}",
+          "status": 200,
+          "file": "a-target-pinned-to-its-own-runner-image/getTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "setTargetRunnerImage",
+          "method": "PUT",
+          "path": "/system/api/targets/{targetId}/runner-image",
+          "body": {
+            "runnerImage": "registry.qits.wohlben.eu/qits/qits-system-runner-go:2026.1223.7"
+          },
+          "status": 200,
+          "file": "a-target-pinned-to-its-own-runner-image/setTargetRunnerImage.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "clearTargetRunnerImage",
+          "method": "DELETE",
+          "path": "/system/api/targets/{targetId}/runner-image",
+          "status": 200,
+          "file": "a-target-pinned-to-its-own-runner-image/clearTargetRunnerImage.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a target cleaning only its own resources",
+      "slug": "a-target-cleaning-only-its-own-resources",
+      "params": {
+        "targetId": "00000000-0000-4000-8000-000000000001"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "patchTarget",
+          "method": "PATCH",
+          "path": "/system/api/targets/{targetId}",
+          "body": {
+            "hostCleanup": "NODE"
+          },
+          "status": 200,
+          "file": "a-target-cleaning-only-its-own-resources/patchTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.login.checkedAt",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.lastHealthCheckAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
       "name": "a target in maintenance",
       "slug": "a-target-in-maintenance",
       "params": {
@@ -2909,7 +3184,9 @@
               "$.createdAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           },
@@ -2937,7 +3214,9 @@
               "$.maintenanceWindow.setAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3000,7 +3279,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3024,7 +3306,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3049,7 +3334,10 @@
               "$.createdAt",
               "$.mirrorResets.git.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3080,7 +3368,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3104,7 +3395,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3129,7 +3423,10 @@
               "$.createdAt",
               "$.mirrorResets.artifacts.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3160,7 +3457,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3184,7 +3484,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3209,7 +3512,10 @@
               "$.createdAt",
               "$.mirrorResets.images.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3263,7 +3569,9 @@
               "$.createdAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3322,7 +3630,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3346,7 +3657,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3367,7 +3681,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3405,7 +3722,9 @@
               "$.maintenanceSchedules[*].nextStartsAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3451,7 +3770,9 @@
               "$[*].maintenanceSchedules[*].nextStartsAt"
             ],
             "strings": [
-              "$[*].runnerVersion"
+              "$[*].runnerVersion",
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3496,7 +3817,9 @@
               "$.createdAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3558,7 +3881,9 @@
               "$[*].createdAt"
             ],
             "strings": [
-              "$[*].runnerVersion"
+              "$[*].runnerVersion",
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3583,7 +3908,9 @@
               "$.createdAt"
             ],
             "strings": [
-              "$.runnerVersion"
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -3618,7 +3945,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3649,7 +3979,10 @@
               "$[*].lastHealthCheckAt",
               "$[*].createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$[*].runnerPin.version",
+              "$[*].runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3673,7 +4006,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3733,7 +4069,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3758,7 +4097,10 @@
               "$.createdAt",
               "$.mirrorResets.git.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3792,7 +4134,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3817,7 +4162,10 @@
               "$.createdAt",
               "$.mirrorResets.artifacts.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -3851,7 +4199,10 @@
               "$.lastHealthCheckAt",
               "$.createdAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         },
@@ -3876,7 +4227,10 @@
               "$.createdAt",
               "$.mirrorResets.images.requestedAt"
             ],
-            "strings": [],
+            "strings": [
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
             "listFilteredTo": null
           }
         }
@@ -4079,7 +4433,9 @@
               "$.target.createdAt"
             ],
             "strings": [
-              "$.installLine"
+              "$.installLine",
+              "$.target.runnerPin.version",
+              "$.target.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -4141,6 +4497,23 @@
           },
           "status": 202,
           "file": "an-unused-work-volume/purgeWorkVolume.json",
+          "frozen": {
+            "ids": [
+              "$.targetId"
+            ],
+            "instants": [
+              "$.purgeRequestedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "purgeWorkVolumeAsOperator",
+          "method": "DELETE",
+          "path": "/system/api/work-volumes/qits-workspaces-goservice/{workKey}",
+          "status": 202,
+          "file": "an-unused-work-volume/purgeWorkVolumeAsOperator.json",
           "frozen": {
             "ids": [
               "$.targetId"
@@ -4377,7 +4750,9 @@
               "$.target.createdAt"
             ],
             "strings": [
-              "$.installLine"
+              "$.installLine",
+              "$.target.runnerPin.version",
+              "$.target.runnerPin.image"
             ],
             "listFilteredTo": null
           }
@@ -4485,6 +4860,154 @@
             "ids": [
               "$.targetId"
             ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "a target asked for by its name",
+      "slug": "a-target-asked-for-by-its-name",
+      "params": {
+        "target": "lab"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{target}",
+          "status": 200,
+          "file": "a-target-asked-for-by-its-name/getTarget.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt"
+            ],
+            "strings": [
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listLeases",
+          "method": "GET",
+          "path": "/system/api/leases",
+          "query": {
+            "targetId": "{target}"
+          },
+          "status": 200,
+          "file": "a-target-asked-for-by-its-name/listLeases.json",
+          "frozen": {
+            "ids": [
+              "$[*].id",
+              "$[*].targetId"
+            ],
+            "instants": [
+              "$[*].requestedAt",
+              "$[*].grantedAt",
+              "$[*].startedAt"
+            ],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listWorkVolumes",
+          "method": "GET",
+          "path": "/system/api/work-volumes",
+          "query": {
+            "targetId": "{target}"
+          },
+          "status": 200,
+          "file": "a-target-asked-for-by-its-name/listWorkVolumes.json",
+          "frozen": {
+            "ids": [
+              "$[*].targetId"
+            ],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "setTargetMaintenance",
+          "method": "POST",
+          "path": "/system/api/targets/{target}/maintenance",
+          "body": {
+            "until": "2h",
+            "reason": "kernel upgrade",
+            "endLeases": true
+          },
+          "status": 200,
+          "file": "a-target-asked-for-by-its-name/setTargetMaintenance.json",
+          "frozen": {
+            "ids": [
+              "$.id"
+            ],
+            "instants": [
+              "$.connectedSince",
+              "$.registeredAt",
+              "$.lastSeenAt",
+              "$.createdAt",
+              "$.maintenance.startedAt",
+              "$.maintenance.until",
+              "$.maintenanceWindow.startsAt",
+              "$.maintenanceWindow.until",
+              "$.maintenanceWindow.setAt"
+            ],
+            "strings": [
+              "$.runnerVersion",
+              "$.runnerPin.version",
+              "$.runnerPin.image"
+            ],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "no target of that name",
+      "slug": "no-target-of-that-name",
+      "params": {
+        "target": "nowhere"
+      },
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "getTarget",
+          "method": "GET",
+          "path": "/system/api/targets/{target}",
+          "status": 404,
+          "file": "no-target-of-that-name/getTarget.json",
+          "frozen": {
+            "ids": [],
+            "instants": [],
+            "strings": [],
+            "listFilteredTo": null
+          }
+        },
+        {
+          "operationId": "listLeases",
+          "method": "GET",
+          "path": "/system/api/leases",
+          "query": {
+            "targetId": "{target}"
+          },
+          "status": 404,
+          "file": "no-target-of-that-name/listLeases.json",
+          "frozen": {
+            "ids": [],
             "instants": [],
             "strings": [],
             "listFilteredTo": null
@@ -4922,6 +5445,31 @@
             "ids": [],
             "instants": [],
             "strings": [],
+            "listFilteredTo": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "targets with runner image pins exist",
+      "slug": "targets-with-runner-image-pins-exist",
+      "params": {},
+      "dependsOn": [],
+      "operations": [
+        {
+          "operationId": "listRunnerImagePins",
+          "method": "GET",
+          "path": "/system/api/pins",
+          "status": 200,
+          "file": "targets-with-runner-image-pins-exist/listRunnerImagePins.json",
+          "frozen": {
+            "ids": [],
+            "instants": [
+              "$.generatedAt"
+            ],
+            "strings": [
+              "$.pins[*].version"
+            ],
             "listFilteredTo": null
           }
         }

@@ -177,7 +177,9 @@ type LeaseSpec struct {
 	// to 63 letters, digits, '_' or '-', because it becomes part of a docker
 	// volume's name. Only a runner that reports projectSessions is sent one: the
 	// lease waits QUEUED until a target's does, and a door that knows the target
-	// refuses with 409 CodeProjectSessionsUnsupported. "" is left out of the body.
+	// refuses with 409 CodeProjectSessionsUnsupported. "" is left out of the body,
+	// and qits-system refuses such a WORKSPACE or DESK spec with 400
+	// CodeProjectRequired: the container would see every project's session files.
 	Project string `json:"project,omitempty"`
 }
 

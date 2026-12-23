@@ -59,6 +59,7 @@ const (
 
 	// qits-4739.
 	CodeProjectSessionsUnsupported = "PROJECT_SESSIONS_UNSUPPORTED" // 409: a spec.project, and the target's runner does not report projectSessions
+	CodeProjectRequired            = "PROJECT_REQUIRED"             // 400: a new WORKSPACE or DESK spec without a spec.project
 )
 
 // The step log errors and the work key error, for errors.Is. A *Refused

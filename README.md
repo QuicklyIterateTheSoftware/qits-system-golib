@@ -194,9 +194,12 @@ eventstream.Listener{
   session files. Only a runner that reports `projectSessions` is sent it,
   because an older one ignores the field and shows the shared files: a door
   that knows the target refuses with 409 `PROJECT_SESSIONS_UNSUPPORTED`, and a
-  lease not yet on a target waits QUEUED, with a detail. A RELEASE or
-  IMAGE_BUILD lease that names one is refused with 400. It is left out of the
-  body when unset.
+  lease not yet on a target waits QUEUED, with a detail. A new WORKSPACE or
+  DESK spec without one, at a create or a new spec, is refused with 400
+  `PROJECT_REQUIRED`, because its container would see every project's session
+  files. A lease from before that rule is still refreshed and ended. A RELEASE
+  or IMAGE_BUILD lease that names a project is refused with 400. It is left out
+  of the body when unset.
 
 - **A step's log, page by page** (qits-3408). `LeaseLogPage(ctx, id, after)`
   reads the lines after the RFC 3339 instant `after` ("" from the start), at
@@ -271,9 +274,10 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 **The golden masters.** `Pact` takes them as an `fs.FS`: the Go module
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
-`testdata/golden-masters/qits-system` here is a copy of that module at
-qits-system-service's commit 9d12693 (qits-3510; unreleased when copied), with the CI slot type taken out (qits-4010) and the two states of qits-4385 added from `v0.20261222.90719`; `testdata/pacts` in `leasepact`
-holds the pacts the kit makes for the three tenants.
+`testdata/golden-masters/qits-system` here is a copy of qits-system-goservice's
+`golden-masters/`, last taken for qits-4739, whose WORKSPACE and DESK requests
+name their project; `testdata/pacts` in `leasepact` holds the pacts the kit
+makes for the tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and

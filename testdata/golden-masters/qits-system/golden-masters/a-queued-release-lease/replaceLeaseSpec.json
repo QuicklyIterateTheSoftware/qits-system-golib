@@ -4,10 +4,13 @@
   "ownerApp": "qits-release",
   "ownerRef": "rr-1-build",
   "projectId": null,
+  "projectSlug": null,
   "workKey": "rel-rr-1",
   "pinTargetId": null,
-  "avoidTargetId": null,
+  "pinTargetName": null,
+  "avoidTargetName": null,
   "targetId": null,
+  "targetName": null,
   "priority": 0,
   "state": "QUEUED",
   "spec": {
@@ -41,5 +44,7 @@
   "role": null,
   "repository": null,
   "imageBuild": null,
-  "digest": null
+  "digest": null,
+  "holder": null,
+  "host": null
 }

@@ -1,0 +1,10 @@
+{
+  "builders": [],
+  "dryRun": true,
+  "host": {
+    "reclaimedBytes": 0,
+    "detail": "dry run: would prune down to 10737418240 bytes",
+    "error": null
+  },
+  "scope": "OWN"
+}
