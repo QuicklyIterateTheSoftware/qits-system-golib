@@ -472,7 +472,7 @@ func TestASuccessWithoutTheThingAskedForIsRefused(t *testing.T) {
 func TestAHoldOfAHeldVolumeIsNotCreated(t *testing.T) {
 	c, _ := fake(t, 200, recordedAnswer(t, "a-held-release-work-volume/holdWorkVolume.json"))
 	v, created, err := c.HoldWorkVolume(t.Context(), "rel-rr-1")
-	if err != nil || created || v.WorkKey != "rel-rr-1" || v.TargetID == "" {
+	if err != nil || created || v.WorkKey != "rel-rr-1" || v.TargetName == "" {
 		t.Fatalf("v = %+v, created = %v, err = %v", v, created, err)
 	}
 	for _, body := range []string{``, `{}`} {
