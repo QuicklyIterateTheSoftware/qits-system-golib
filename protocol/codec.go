@@ -244,6 +244,7 @@ func encode(frame Frame) *object {
 	case LoginState:
 		m.put("claude", string(presence(f.Claude)))
 		m.put("kimi", string(presence(f.Kimi)))
+		m.put("agy", string(presence(f.Agy)))
 		m.put("checkedAt", f.CheckedAt)
 		m.put("volume", f.Volume)
 	case HealthChecked:
@@ -736,6 +737,7 @@ func init() {
 			return LoginState{
 				Claude:    presenceFromWire(str(o, "claude")),
 				Kimi:      presenceFromWire(str(o, "kimi")),
+				Agy:       presenceFromWire(str(o, "agy")),
 				CheckedAt: str(o, "checkedAt"),
 				Volume:    str(o, "volume"),
 			}

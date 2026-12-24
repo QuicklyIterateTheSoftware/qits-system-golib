@@ -25,6 +25,7 @@
     "login": {
       "claude": "UNKNOWN",
       "kimi": "UNKNOWN",
+      "agy": "UNKNOWN",
       "checkedAt": null,
       "readAt": null,
       "unansweredSince": null
@@ -32,6 +33,7 @@
     "credentialVolume": null,
     "loginCommand": null,
     "kimiLoginCommand": null,
+    "agyLoginCommand": null,
     "connected": false,
     "connectedSince": null,
     "connectionState": "DISCONNECTED",
@@ -46,6 +48,12 @@
     "runnerPin": {
       "version": "frozen-token-1",
       "image": "registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1",
+      "source": "SERVICE"
+    },
+    "nodeMirrorImage": null,
+    "nodeMirrorPin": {
+      "version": "frozen-token-2",
+      "image": "registry.qits.wohlben.eu/qits/qits-mirror-node:frozen-token-2",
       "source": "SERVICE"
     },
     "hostname": null,

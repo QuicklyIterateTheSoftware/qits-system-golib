@@ -598,7 +598,7 @@ func TestALeaseDecodesAsRecorded(t *testing.T) {
 	tg := targets[0]
 	if tg.Name != "lab" || tg.Hostname != "lab-host" || tg.EngineID != "ENGINE-LAB" || tg.SlotsTotal != 6 ||
 		tg.Reservations.Workspace != 2 || tg.Maximums.Workspace != nil || tg.Login == nil || tg.Login.Claude != "PRESENT" ||
-		tg.Login.Kimi != "ABSENT" || tg.Login.CheckedAt == nil || !tg.Registered || tg.Connected {
+		tg.Login.Kimi != "ABSENT" || tg.Login.Agy != "UNKNOWN" || tg.Login.CheckedAt == nil || !tg.Registered || tg.Connected {
 		t.Fatalf("target = %+v", tg)
 	}
 }

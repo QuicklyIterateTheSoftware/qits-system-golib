@@ -169,12 +169,19 @@ func TestARepositoryThisVersionCannotReadIsReadAsNoneAndTheEstateStands(t *testi
 
 func TestTheTolerantEnumsReadAnUnknownValueAsTheSafeOne(t *testing.T) {
 	l := decode(t, `{"type":"loginState","claude":"present","kimi":"MAYBE"}`).(protocol.LoginState)
-	if l.Claude != protocol.LoginUnknown || l.Kimi != protocol.LoginUnknown {
+	if l.Claude != protocol.LoginUnknown || l.Kimi != protocol.LoginUnknown || l.Agy != protocol.LoginUnknown {
 		t.Errorf("login presences %+v", l)
 	}
 	r := decode(t, `{"type":"retire","reason":"x","kind":"EXPLODED"}`).(protocol.Retire)
 	if r.Kind != protocol.RetireSuperseded {
 		t.Errorf("kind %s", r.Kind)
+	}
+}
+
+func TestALoginStateWithoutAgyReadsItAsUnknown(t *testing.T) {
+	l := decode(t, `{"type":"loginState","claude":"PRESENT","kimi":"ABSENT","checkedAt":null,"volume":null}`).(protocol.LoginState)
+	if l.Claude != protocol.LoginPresent || l.Kimi != protocol.LoginAbsent || l.Agy != protocol.LoginUnknown {
+		t.Errorf("login presences %+v", l)
 	}
 }
 

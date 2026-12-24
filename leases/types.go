@@ -399,8 +399,11 @@ type MaybeSlotCounts struct {
 // Login is a target's sign-in per harness: PRESENT, ABSENT or UNKNOWN, and
 // when the runner last checked.
 type Login struct {
-	Claude    string     `json:"claude"`
-	Kimi      string     `json:"kimi"`
+	Claude string `json:"claude"`
+	Kimi   string `json:"kimi"`
+	// Agy is the Antigravity CLI's sign-in; a qits-system that predates it
+	// leaves it out, and a reader treats that "" as UNKNOWN.
+	Agy       string     `json:"agy"`
 	CheckedAt *time.Time `json:"checkedAt"`
 }
 

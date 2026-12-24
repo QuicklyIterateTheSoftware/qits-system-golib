@@ -25,6 +25,7 @@
     "login": {
       "claude": "PRESENT",
       "kimi": "ABSENT",
+      "agy": "UNKNOWN",
       "checkedAt": "2026-01-01T00:00:00Z",
       "readAt": null,
       "unansweredSince": null
@@ -32,6 +33,7 @@
     "credentialVolume": "qits-system-runner-dot-claude-00000000",
     "loginCommand": null,
     "kimiLoginCommand": null,
+    "agyLoginCommand": null,
     "connected": true,
     "connectedSince": "2026-01-01T00:00:00Z",
     "connectionState": "CONNECTED",
@@ -46,6 +48,12 @@
     "runnerPin": {
       "version": "frozen-token-1",
       "image": "registry.qits.wohlben.eu/qits/qits-system-runner-go:frozen-token-1",
+      "source": "SERVICE"
+    },
+    "nodeMirrorImage": null,
+    "nodeMirrorPin": {
+      "version": "frozen-token-2",
+      "image": "registry.qits.wohlben.eu/qits/qits-mirror-node:frozen-token-2",
       "source": "SERVICE"
     },
     "hostname": "node-1",

@@ -65,6 +65,9 @@ type TargetLoginChanged struct {
 	TargetName string `json:"targetName"`
 	Claude     string `json:"claude"`
 	Kimi       string `json:"kimi"`
+	// Agy is the Antigravity CLI's sign-in; "" from a qits-system that
+	// predates it, which a reader treats as UNKNOWN.
+	Agy string `json:"agy"`
 	// CheckedAt is the runner's probe instant, ISO-8601, as it reported it.
 	CheckedAt  string    `json:"checkedAt"`
 	OccurredAt time.Time `json:"-"`

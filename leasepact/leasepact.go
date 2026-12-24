@@ -152,7 +152,7 @@ func DefaultReads(c Call) []string {
 	case ListLeases:
 		return each(lease)
 	case ListTargets:
-		return each([]string{"id", "name", "hostname", "engineId", "login.claude", "login.kimi", "login.checkedAt"})
+		return each([]string{"id", "name", "hostname", "engineId", "login.claude", "login.kimi", "login.agy", "login.checkedAt"})
 	case TargetCapacity:
 		return []string{"slotType", "held", "queued", "grantable",
 			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}

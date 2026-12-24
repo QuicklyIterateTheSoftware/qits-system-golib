@@ -455,6 +455,7 @@ type Usage struct {
 type LoginState struct {
 	Claude    LoginPresence
 	Kimi      LoginPresence
+	Agy       LoginPresence
 	CheckedAt *string
 	Volume    *string
 }

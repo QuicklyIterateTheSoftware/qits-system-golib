@@ -60,14 +60,21 @@ func TestAnAdhocLeaseChangeNamesItsHolderAndHost(t *testing.T) {
 }
 
 func TestALoginChangeDecodesFieldForField(t *testing.T) {
-	payload := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","targetId":"t-1","targetName":"lab"}`
+	payload := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","agy":"ABSENT","targetId":"t-1","targetName":"lab"}`
 	want := TargetLoginChanged{
 		EventID: "01a25071-0000-7000-8000-000000000001", TargetID: "t-1", TargetName: "lab",
-		Claude: "PRESENT", Kimi: "UNKNOWN", CheckedAt: "2026-12-07T11:59:58Z", OccurredAt: at,
+		Claude: "PRESENT", Kimi: "UNKNOWN", Agy: "ABSENT", CheckedAt: "2026-12-07T11:59:58Z", OccurredAt: at,
 	}
 	got, err := LoginChanged(frame(NameTargetLoginChanged, payload))
 	if err != nil || got != want {
 		t.Fatalf("got %+v (%v)\nwant %+v", got, err, want)
+	}
+	// An older qits-system omits agy; decoding leaves it "" (treated as UNKNOWN by readers).
+	legacy := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","targetId":"t-1","targetName":"lab"}`
+	wantLegacy := want
+	wantLegacy.Agy = ""
+	if gotLegacy, err := LoginChanged(frame(NameTargetLoginChanged, legacy)); err != nil || gotLegacy != wantLegacy {
+		t.Fatalf("legacy got %+v (%v)\nwant %+v", gotLegacy, err, wantLegacy)
 	}
 }
 
@@ -76,7 +83,7 @@ func TestALoginChangeDecodesFieldForField(t *testing.T) {
 func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
 	for typ, want := range map[reflect.Type]string{
 		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName oomKilled memoryLimitBytes holder host",
-		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi checkedAt occurredAt",
+		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi agy checkedAt occurredAt",
 	} {
 		var names []string
 		for i := range typ.NumField() {
