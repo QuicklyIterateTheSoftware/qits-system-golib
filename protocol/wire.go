@@ -128,16 +128,16 @@ type SlotType string
 
 const (
 	SlotWorkspace  SlotType = "WORKSPACE"
-	SlotDesk       SlotType = "DESK"
 	SlotRelease    SlotType = "RELEASE"
 	SlotImageBuild SlotType = "IMAGE_BUILD"
 )
 
-// The removed slot types: an Estate lease of either is dropped on decode, as
-// the Java codec dropped it (qits-4010, qits-4213).
+// The removed slot types: an Estate lease of one is dropped on decode, so it
+// never costs the node its other leases (qits-4010, qits-4213, DESK: qits-4856).
 const (
 	removedSlotCI    = "CI"
 	removedSlotAgent = "AGENT"
+	removedSlotDesk  = "DESK"
 )
 
 // DesiredState is what qits-system wants of a lease.
@@ -273,7 +273,7 @@ const (
 
 // The enum values each type knows, in the Java constants' order.
 var (
-	slotTypes     = []SlotType{SlotWorkspace, SlotDesk, SlotRelease, SlotImageBuild}
+	slotTypes     = []SlotType{SlotWorkspace, SlotRelease, SlotImageBuild}
 	desiredStates = []DesiredState{DesiredRunning, DesiredEnded}
 	leaseStates   = []LeaseState{LeaseStarting, LeaseRunning, LeaseExited, LeaseFailed, LeaseEnded}
 	mountPolicies = []MountPolicy{MountGitReadOnly}

@@ -16,7 +16,6 @@ type SlotType string
 // The slot types.
 const (
 	SlotWorkspace SlotType = "WORKSPACE"
-	SlotDesk      SlotType = "DESK"
 	// SlotRelease is counted in MB of release memory, not slots: see
 	// CreateLease.ReleaseMemory.
 	SlotRelease SlotType = "RELEASE"
@@ -65,7 +64,7 @@ type CreateLease struct {
 	// ProjectID is the project's UUID; qits-system names its events by the project's slug.
 	ProjectID string `json:"projectId,omitempty"`
 	// WorkKey names the work volume, kept between leases: ws-<rowId>,
-	// desk-<deskId>, rel-<request>. A RELEASE lease must
+	// rel-<request>. A RELEASE lease must
 	// have one, and it must start with rel- (CheckReleaseWorkKey).
 	WorkKey string `json:"workKey,omitempty"`
 	// Priority: higher first. Always sent, 0 by default.
@@ -171,14 +170,14 @@ type LeaseSpec struct {
 	// its target's does, and a door that knows the target refuses with 409
 	// CodeReleaseIsolationUnsupported. "" is left out of the body.
 	MountPolicy string `json:"mountPolicy,omitempty"`
-	// Project is the id of the project a WORKSPACE or DESK lease is for
+	// Project is the id of the project a WORKSPACE lease is for
 	// (qits-4739): its container gets that project's session volume and does
 	// not see other projects' session files. It is a letter or digit, then up
 	// to 63 letters, digits, '_' or '-', because it becomes part of a docker
 	// volume's name. Only a runner that reports projectSessions is sent one: the
 	// lease waits QUEUED until a target's does, and a door that knows the target
 	// refuses with 409 CodeProjectSessionsUnsupported. "" is left out of the body,
-	// and qits-system refuses such a WORKSPACE or DESK spec with 400
+	// and qits-system refuses such a WORKSPACE spec with 400
 	// CodeProjectRequired: the container would see every project's session files.
 	Project string `json:"project,omitempty"`
 }
@@ -384,7 +383,8 @@ type ReleaseMemory struct {
 	RequestsFree int `json:"requestsFree"`
 }
 
-// SlotCounts are slots per type.
+// SlotCounts are slots per pool: Desk is the reserved WORKSPACE leases' (CreateLease.Reserved),
+// Workspace every other's.
 type SlotCounts struct {
 	Workspace int `json:"workspace"`
 	Desk      int `json:"desk"`

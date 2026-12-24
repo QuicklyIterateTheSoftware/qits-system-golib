@@ -60,7 +60,7 @@ var (
 	adhoc     = contracts.OnOperation("runAdhocAgent")
 )
 
-// The three tenants' pacts: every call of the leases client, in the states
+// The tenants' pacts: every call of the leases client, in the states
 // qits-system records for each, made through the real client against a pact
 // mock server. The pacts the kit writes are committed in testdata/pacts;
 // QITS_GOLDEN_UPDATE=true rewrites them.
@@ -103,14 +103,6 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: adhoc, State: UnclaimedAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "unclaimed"},
 			{Trigger: adhoc, State: EndingAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "ending"},
 			{Trigger: adhoc, State: EndedAdhocLeaseOfTheCaller, Call: ReportLease, Variant: "ended"},
-		}},
-		{"qits-projects-goservice", []Row{
-			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: CreateLease},
-			{Trigger: contracts.OnOperation("startDesk"), State: "a queued desk lease", Call: GetLease},
-			{Trigger: contracts.OnSchedule("TargetLeaseEvents.reconcile"), State: "a running desk lease", Call: ListLeases},
-			{Trigger: contracts.OnOperation("rollDesk"), State: "a queued desk lease", Call: ReplaceLeaseSpec},
-			{Trigger: contracts.OnOperation("stopDesk"), State: "a running desk lease", Call: EndLease},
-			{Trigger: contracts.OnOperation("deleteDesk"), State: "an unused desk work volume", Call: PurgeWorkVolume},
 		}},
 		// qits-3371: a release request holds its volume, leases MB for a build and none for a checkout.
 		{"qits-release-service", []Row{
@@ -278,6 +270,8 @@ func TestARowThatCannotBeBuiltSaysWhy(t *testing.T) {
 	rows, err := goldenRows(g, []Row{
 		{Trigger: start, State: DeclaredTarget, Call: ListTargets},
 		{Trigger: stop, State: QueuedWorkspaceLease, Call: EndLease, Reason: strings.Repeat("r", 600), Reads: []string{}},
+		// no tenant's pact makes this call since the desk went (qits-4856)
+		{Trigger: start, State: RunningWorkspaceLease, Call: ReplaceLeaseSpec},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -287,6 +281,9 @@ func TestARowThatCannotBeBuiltSaysWhy(t *testing.T) {
 	}
 	if rows[1].RequestHeaders["Authorization"] != "{authorization}" || len(rows[1].Query["reason"]) != 500 || len(rows[1].Consumes) != 0 {
 		t.Errorf("end row = %+v", rows[1])
+	}
+	if len(rows) != 3 || len(rows[2].Consumes) != len(DefaultReads(ReplaceLeaseSpec)) {
+		t.Errorf("replace row = %+v", rows[2])
 	}
 }
 

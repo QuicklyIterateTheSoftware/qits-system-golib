@@ -126,7 +126,7 @@ func encode(frame Frame) *object {
 	case Ack:
 		m.put("capabilityVersion", f.CapabilityVersion)
 		m.put("slots", f.Slots)
-		images := newObject().put("workspace", f.SlotImages.Workspace).put("desk", f.SlotImages.Desk)
+		images := newObject().put("workspace", f.SlotImages.Workspace)
 		images.putPresent("release", f.SlotImages.Release)
 		m.put("slotImages", images)
 		m.put("probeImage", f.ProbeImage)
@@ -818,7 +818,6 @@ func decodeAck(o *object) Frame {
 	if images := obj(o, "slotImages"); images != nil {
 		a.SlotImages = SlotImages{
 			Workspace: str(images, "workspace"),
-			Desk:      str(images, "desk"),
 			Release:   str(images, "release"),
 		}
 	}
@@ -896,7 +895,7 @@ func generation(o *object, key string) int64 {
 func decodeEstate(o *object) Frame {
 	var leases []LeaseEntry
 	for _, l := range objects(o, "leases") {
-		if t := str(l, "slotType"); t != nil && (*t == removedSlotCI || *t == removedSlotAgent) {
+		if t := str(l, "slotType"); t != nil && (*t == removedSlotCI || *t == removedSlotAgent || *t == removedSlotDesk) {
 			continue
 		}
 		leases = append(leases, decodeEntry(l))

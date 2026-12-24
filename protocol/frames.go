@@ -80,7 +80,8 @@ func (UpgradeReady) FrameType() string { return TypeUpgradeReady }
 type Ack struct {
 	CapabilityVersion int
 	Slots             int
-	// SlotImages is always written: {"workspace", "desk"} and "release" when non-nil.
+	// SlotImages is always written: {"workspace"} and "release" when non-nil. A host
+	// may still send "desk", for the runners that know the DESK type; it is not read (qits-4856).
 	SlotImages SlotImages
 	// ProbeImage is always written, null when nil.
 	ProbeImage *string
@@ -99,7 +100,6 @@ type Ack struct {
 // IMAGE_BUILD uses Release's.
 type SlotImages struct {
 	Workspace *string
-	Desk      *string
 	// Release is left out when nil.
 	Release *string
 }
@@ -109,8 +109,6 @@ func (s SlotImages) Of(t SlotType) *string {
 	switch t {
 	case SlotWorkspace:
 		return s.Workspace
-	case SlotDesk:
-		return s.Desk
 	case SlotRelease, SlotImageBuild:
 		return s.Release
 	}
@@ -270,7 +268,7 @@ type LeaseSpec struct {
 	Limits      Limits
 	MountPolicy *MountPolicy
 	Requires    []string
-	// Project is the id of the project a WORKSPACE or DESK lease is for
+	// Project is the id of the project a WORKSPACE lease is for
 	// (qits-4739): the runner mounts that project's session volume, so the
 	// container does not see other projects' session files. A blank or malformed
 	// one is refused, both ways. Send it only to a runner whose Hello says

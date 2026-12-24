@@ -106,11 +106,12 @@ func TestAnEstateOrInventoryWithoutItsListIsMalformedNeverEmpty(t *testing.T) {
 	}
 }
 
-func TestLeasesOfTheRemovedCiAndAgentSlotTypesAreDroppedFromTheEstate(t *testing.T) {
+func TestLeasesOfTheRemovedSlotTypesAreDroppedFromTheEstate(t *testing.T) {
 	e := decode(t, `{"type":"estate","leases":[`+
 		`{"leaseId":"a","slotType":"CI","desired":"RUNNING"},`+
 		`{"leaseId":"b","slotType":"AGENT","desired":"RUNNING"},`+
-		`{"leaseId":"c","slotType":"DESK","desired":"ENDED"}]}`).(protocol.Estate)
+		`{"leaseId":"d","slotType":"DESK","desired":"RUNNING"},`+
+		`{"leaseId":"c","slotType":"WORKSPACE","desired":"ENDED"}]}`).(protocol.Estate)
 	if len(e.Leases) != 1 || e.Leases[0].LeaseID != "c" {
 		t.Errorf("leases %+v", e.Leases)
 	}
@@ -122,22 +123,22 @@ func TestLeasesOfTheRemovedCiAndAgentSlotTypesAreDroppedFromTheEstate(t *testing
 func TestAMissingLeaseTypeDesiredSpecHashOrImageIsMalformed(t *testing.T) {
 	spec := `"spec":{"image":"i","env":{},"user":null,"limits":{}}`
 	for _, lease := range []string{
-		`{"slotType":"DESK","desired":"ENDED"}`,
-		`{"leaseId":" ","slotType":"DESK","desired":"ENDED"}`,
+		`{"slotType":"WORKSPACE","desired":"ENDED"}`,
+		`{"leaseId":" ","slotType":"WORKSPACE","desired":"ENDED"}`,
 		`{"leaseId":"a","desired":"ENDED"}`,
-		`{"leaseId":"a","slotType":"DESK"}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"PAUSED"}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h"}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING",` + spec + `}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":" "}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h",` + spec + `,"generation":-1}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","mountPolicy":"NONE"}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":""}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":" "}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"../p"}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"-p"}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"p\n"}}`,
-		`{"leaseId":"a","slotType":"DESK","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":{"id":"p"}}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE"}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"PAUSED"}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h"}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING",` + spec + `}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":" "}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h",` + spec + `,"generation":-1}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","mountPolicy":"NONE"}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":""}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":" "}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"../p"}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"-p"}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":"p\n"}}`,
+		`{"leaseId":"a","slotType":"WORKSPACE","desired":"RUNNING","specHash":"h","spec":{"image":"i","project":{"id":"p"}}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"tags":["x"]}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"worktree":"../x"}}`,
 		`{"leaseId":"a","slotType":"IMAGE_BUILD","desired":"ENDED","imageBuild":{"push":true}}`,
@@ -147,7 +148,7 @@ func TestAMissingLeaseTypeDesiredSpecHashOrImageIsMalformed(t *testing.T) {
 		}
 	}
 	// An ended entry needs no spec, and its blank memory and role are none.
-	e := decode(t, `{"type":"estate","leases":[{"leaseId":"a","slotType":"DESK","desired":"ENDED","memory":"","role":" "}]}`).(protocol.Estate)
+	e := decode(t, `{"type":"estate","leases":[{"leaseId":"a","slotType":"WORKSPACE","desired":"ENDED","memory":"","role":" "}]}`).(protocol.Estate)
 	if e.Leases[0].Memory != nil || e.Leases[0].Role != nil {
 		t.Errorf("blank memory or role kept: %+v", e.Leases[0])
 	}
@@ -203,6 +204,9 @@ func TestASecretFilesThatIsNoBooleanIsMalformed(t *testing.T) {
 func TestTheAckExtensionsAreReadAsTheRunnerReadsThem(t *testing.T) {
 	a := decode(t, `{"type":"ack","capabilityVersion":1,"slots":"x","slotImages":{"workspace":"w","desk":"d","ci":"c","agent":"a"},`+
 		`"nodeMirror":{"git":false,"image":"ignored"},"nodeMirrorResets":{"git":2.0},"builderMemory":0}`).(protocol.Ack)
+	if a.SlotImages != (protocol.SlotImages{Workspace: a.SlotImages.Workspace}) || a.SlotImages.Workspace == nil || *a.SlotImages.Workspace != "w" {
+		t.Errorf("slot images %+v", a.SlotImages)
+	}
 	if a.Slots != 0 || a.AdoptedLeases != nil || a.RegistryMirrors != nil || a.BuilderMemory != nil {
 		t.Errorf("%+v", a)
 	}
@@ -412,7 +416,7 @@ func TestTheNodesCpuAndIoPressureAreWrittenOnlyWhenSetAndReadWhenPresent(t *test
 func TestASpecsProjectIsWrittenOnlyWhenSetAndABadOneIsRefused(t *testing.T) {
 	estate := func(project *string) protocol.Estate {
 		return protocol.Estate{Leases: []protocol.LeaseEntry{{
-			LeaseID: "a", SlotType: protocol.SlotDesk, Desired: protocol.DesiredRunning, SpecHash: protocol.Ptr("h"),
+			LeaseID: "a", SlotType: protocol.SlotWorkspace, Desired: protocol.DesiredRunning, SpecHash: protocol.Ptr("h"),
 			Spec: &protocol.LeaseSpec{Image: "i", Project: project},
 		}}}
 	}
