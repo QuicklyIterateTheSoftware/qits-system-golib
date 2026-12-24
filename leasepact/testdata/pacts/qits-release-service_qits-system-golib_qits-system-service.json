@@ -659,7 +659,7 @@
       "response": {
         "body": {
           "content": {
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "volumeName": "qits-system-runner-work-rel-rr-1-00000000",
             "workKey": "rel-rr-1"
           },
@@ -673,12 +673,11 @@
         },
         "matchingRules": {
           "body": {
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  "match": "type"
                 }
               ]
             },
@@ -791,7 +790,7 @@
       "response": {
         "body": {
           "content": {
-            "targetId": "00000000-0000-4000-8000-000000000001",
+            "targetName": "lab",
             "volumeName": "qits-system-runner-work-rel-rr-1-00000000",
             "workKey": "rel-rr-1"
           },
@@ -805,12 +804,11 @@
         },
         "matchingRules": {
           "body": {
-            "$.targetId": {
+            "$.targetName": {
               "combine": "AND",
               "matchers": [
                 {
-                  "match": "regex",
-                  "regex": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  "match": "type"
                 }
               ]
             },

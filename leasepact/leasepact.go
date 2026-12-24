@@ -161,7 +161,7 @@ func DefaultReads(c Call) []string {
 	case ReportLease:
 		return []string{"id", "state"}
 	case HoldWorkVolume:
-		return []string{"workKey", "targetId", "volumeName"}
+		return []string{"workKey", "targetName", "volumeName"}
 	case LeaseLogPage:
 		return []string{"leaseId", "text", "truncated", "next"}
 	case StartLeaseExec, GetLeaseExec, CancelLeaseExec:
