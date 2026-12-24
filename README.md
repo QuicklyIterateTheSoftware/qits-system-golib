@@ -190,13 +190,13 @@ eventstream.Listener{
   runner reports it. Both are left out of the body when unset.
 
 - **A project's own session files** (qits-4739). `LeaseSpec.Project` is the id
-  of the project a WORKSPACE or DESK lease is for. The runner gives its
+  of the project a WORKSPACE lease is for. The runner gives its
   container that project's session volume, so it does not see other projects'
   session files. Only a runner that reports `projectSessions` is sent it,
   because an older one ignores the field and shows the shared files: a door
   that knows the target refuses with 409 `PROJECT_SESSIONS_UNSUPPORTED`, and a
-  lease not yet on a target waits QUEUED, with a detail. A new WORKSPACE or
-  DESK spec without one, at a create or a new spec, is refused with 400
+  lease not yet on a target waits QUEUED, with a detail. A new WORKSPACE
+  spec without one, at a create or a new spec, is refused with 400
   `PROJECT_REQUIRED`, because its container would see every project's session
   files. A lease from before that rule is still refreshed and ended. A RELEASE
   or IMAGE_BUILD lease that names a project is refused with 400. It is left out
@@ -276,9 +276,9 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 `qits.<QITS_DOMAIN>/qits-system-golden-masters` (pass its `FS`), or a copy of
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of qits-system-goservice's
-`golden-masters/`, last taken for qits-4739, whose WORKSPACE and DESK requests
-name their project; `testdata/pacts` in `leasepact` holds the pacts the kit
-makes for the tenants.
+`golden-masters/`, last taken for qits-4739, whose WORKSPACE requests name their
+project, without the states of the retired DESK type (qits-4856);
+`testdata/pacts` in `leasepact` holds the pacts the kit makes for the tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and

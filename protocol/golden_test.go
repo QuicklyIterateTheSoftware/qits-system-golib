@@ -139,7 +139,6 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 			CapabilityVersion: protocol.CapabilityVersion,
 			SlotImages: protocol.SlotImages{
 				Workspace: protocol.Ptr("registry.qits.example/qits/workspace"),
-				Desk:      protocol.Ptr("registry.qits.example/qits/workspace"),
 			},
 			NodeMirror:    &protocol.NodeMirror{},
 			AdoptedLeases: []string{},
@@ -164,8 +163,8 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 		"docker-result-refused": protocol.DockerResult{RequestID: r1, Status: protocol.StatusRefused},
 		"estate-lease-ended": protocol.Estate{
 			Leases: []protocol.LeaseEntry{{
-				LeaseID: "5ca0e7e9-7dd8-4128-bbdd-58aa40d9b397", SlotType: protocol.SlotDesk,
-				Desired: protocol.DesiredEnded, WorkVolume: protocol.Ptr("desk-7"),
+				LeaseID: "5ca0e7e9-7dd8-4128-bbdd-58aa40d9b397", SlotType: protocol.SlotWorkspace,
+				Desired: protocol.DesiredEnded, WorkVolume: protocol.Ptr("ws-7"),
 				Memory: protocol.Ptr("  "), // blank is none, as the Java record keeps it
 			}},
 			HostCleanup: protocol.Ptr(protocol.HostCleanupOwn),
