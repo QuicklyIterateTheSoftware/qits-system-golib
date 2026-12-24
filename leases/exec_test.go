@@ -214,10 +214,10 @@ func TestResizeLeaseMemory(t *testing.T) {
 }
 
 func TestReleasePreparer(t *testing.T) {
-	answer := `{"ownerApp":"qits-release","specHash":"h","leases":[{"id":"p1","targetId":"t1","role":"PREPARER","state":"RUNNING"},{"id":"p2","pinTargetId":"t2","state":"QUEUED"}]}`
+	answer := `{"ownerApp":"qits-release","specHash":"h","leases":[{"id":"p1","targetId":"t1","targetName":"lab","pinTargetName":null,"role":"PREPARER","state":"RUNNING"},{"id":"p2","pinTargetId":"t2","pinTargetName":"den","targetName":null,"state":"QUEUED"},{"id":"p3","targetId":"t4","targetName":null,"state":"RUNNING"}]}`
 	c, got := fake(t, 200, answer)
 	p, err := c.PutReleasePreparer(t.Context(), LeaseSpec{Image: "maven:1"})
-	if err != nil || p.OwnerApp != "qits-release" || len(p.Leases) != 2 || p.Leases[0].Role != RolePreparer {
+	if err != nil || p.OwnerApp != "qits-release" || len(p.Leases) != 3 || p.Leases[0].Role != RolePreparer {
 		t.Errorf("p = %+v, err = %v", p, err)
 	}
 	if r := (*got)[0]; r.method != "PUT" || r.path != "/system/api/release-preparer" || !strings.HasPrefix(r.body, `{"spec":{"image":"maven:1"`) {
@@ -231,6 +231,11 @@ func TestReleasePreparer(t *testing.T) {
 	}
 	if _, ok := p.PreparerOn("t3"); ok {
 		t.Error("none on t3")
+	}
+	for name, want := range map[string]string{"lab": "p1", "den": "p2", "t1": "", "": ""} {
+		if l, ok := p.PreparerOnTarget(name); ok != (want != "") || l.ID != want {
+			t.Errorf("on the target named %q: %+v %t", name, l, ok)
+		}
 	}
 	if _, err := c.GetReleasePreparer(t.Context()); err != nil || (*got)[1].method != "GET" {
 		t.Errorf("get: %v", err)

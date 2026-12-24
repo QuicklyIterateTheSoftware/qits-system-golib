@@ -348,7 +348,25 @@ func (c *Client) DeleteReleasePreparer(ctx context.Context) (ReleasePreparer, er
 	return p, err
 }
 
+// PreparerOnTarget is the preparer lease on the target with that name, if p
+// holds one. The empty name finds none: a lease whose target qits-system did
+// not name has it too.
+func (p ReleasePreparer) PreparerOnTarget(name string) (Lease, bool) {
+	if name == "" {
+		return Lease{}, false
+	}
+	for _, l := range p.Leases {
+		if l.TargetName == name || l.PinTargetName == name {
+			return l, true
+		}
+	}
+	return Lease{}, false
+}
+
 // PreparerOn is the preparer lease on targetID, if p holds one.
+//
+// Deprecated: use PreparerOnTarget. A target is named by its name, not by its
+// UUID (qits-4866).
 func (p ReleasePreparer) PreparerOn(targetID string) (Lease, bool) {
 	for _, l := range p.Leases {
 		if l.TargetID == targetID || l.PinTargetID == targetID {

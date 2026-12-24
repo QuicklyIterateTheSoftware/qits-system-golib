@@ -170,7 +170,8 @@ eventstream.Listener{
 - **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.
-  `PreparerOn(targetID)` finds it. Run preparation in it with `StartExec`,
+  `PreparerOnTarget(name)` finds it by its target's name (`PreparerOn(targetID)`
+  is deprecated). Run preparation in it with `StartExec`,
   `WorkKey` naming the request (its volume held with `HoldWorkVolume`); it
   runs in `/work/<work key>`, one command at a time per request (409
   `EXEC_BUSY`, `ErrExecBusy`), up to 4 at once. `DeleteReleasePreparer` ends

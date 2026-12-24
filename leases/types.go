@@ -220,20 +220,37 @@ type Limits struct {
 
 // Lease is one lease as qits-system answers it (its Lease schema). Ids are
 // UUID strings; an absent id or text is "".
+//
+// The names stand beside the ids (qits-4939). Each is also "" from a
+// qits-system older than the names, and while it cannot read them, so an empty
+// name never says that there is no project or target. A target can be renamed.
 type Lease struct {
 	ID       string   `json:"id"`
 	SlotType SlotType `json:"slotType"`
 	// Reserved is true on a WORKSPACE lease that asked for reserved capacity.
-	Reserved      bool       `json:"reserved,omitempty"`
-	OwnerApp      string     `json:"ownerApp"`
-	OwnerRef      string     `json:"ownerRef"`
-	ProjectID     string     `json:"projectId"`
-	WorkKey       string     `json:"workKey"`
-	PinTargetID   string     `json:"pinTargetId"`
-	AvoidTargetID string     `json:"avoidTargetId"`
-	TargetID      string     `json:"targetId"`
-	Priority      int        `json:"priority"`
-	State         LeaseState `json:"state"`
+	Reserved bool   `json:"reserved,omitempty"`
+	OwnerApp string `json:"ownerApp"`
+	OwnerRef string `json:"ownerRef"`
+	// ProjectID is the project's UUID.
+	//
+	// Deprecated: use ProjectSlug. A project is named by its slug (qits-4866);
+	// qits-system will drop the UUID from its answer.
+	ProjectID string `json:"projectId"`
+	// ProjectSlug is the project's slug; "" for a lease of no project, and
+	// while qits-projects does not tell qits-system the slug.
+	ProjectSlug string `json:"projectSlug"`
+	WorkKey     string `json:"workKey"`
+	PinTargetID string `json:"pinTargetId"`
+	// PinTargetName is the name of PinTargetID; "" when the lease is not
+	// pinned or that target is gone.
+	PinTargetName string `json:"pinTargetName"`
+	AvoidTargetID string `json:"avoidTargetId"`
+	TargetID      string `json:"targetId"`
+	// TargetName is the name of TargetID; "" while the lease has no target
+	// (QUEUED) or when that target is gone.
+	TargetName string     `json:"targetName"`
+	Priority   int        `json:"priority"`
+	State      LeaseState `json:"state"`
 	// Spec is the stored spec with every env value redacted; nil on an ADHOC
 	// lease, whose spec only ClaimLease answers.
 	Spec *LeaseSpec `json:"spec"`
@@ -300,9 +317,13 @@ type ListFilter struct {
 // WorkVolume is a work volume as the hold and purge APIs answer it.
 // PurgeRequestedAt is nil until it is marked for removal.
 type WorkVolume struct {
-	OwnerApp         string     `json:"ownerApp"`
-	WorkKey          string     `json:"workKey"`
-	TargetID         string     `json:"targetId"`
+	OwnerApp string `json:"ownerApp"`
+	WorkKey  string `json:"workKey"`
+	TargetID string `json:"targetId"`
+	// TargetName is the name of TargetID, which a volume always has; "" when
+	// that target is gone, when qits-system cannot read the names, or from one
+	// older than the names (qits-4939).
+	TargetName       string     `json:"targetName"`
 	VolumeName       string     `json:"volumeName"`
 	PurgeRequestedAt *time.Time `json:"purgeRequestedAt"`
 }
