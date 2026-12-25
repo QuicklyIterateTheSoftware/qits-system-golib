@@ -346,7 +346,10 @@ type Target struct {
 	Quarantined      bool       `json:"quarantined"`
 	QuarantineReason string     `json:"quarantineReason"`
 	QuarantinedAt    *time.Time `json:"quarantinedAt"`
-	RunnerVersion    string     `json:"runnerVersion"`
+	// Maintenance is the maintenance window that holds the target (qits-3705);
+	// nil from a target view that has none. Active is false outside one.
+	Maintenance   *TargetMaintenance `json:"maintenance"`
+	RunnerVersion string             `json:"runnerVersion"`
 	// Hostname and EngineID come from the runner's hello; "" before one.
 	Hostname     string     `json:"hostname"`
 	EngineID     string     `json:"engineId"`
@@ -360,6 +363,24 @@ type Target struct {
 	// Capabilities is what the runner's hello reported (qits-2407), e.g.
 	// {"kvm": true}; left out when none.
 	Capabilities map[string]any `json:"capabilities,omitempty"`
+}
+
+// TargetMaintenance is what holds a target back for a person's work on it: it
+// is granted nothing new while Active (qits-5207).
+type TargetMaintenance struct {
+	Active bool `json:"active"`
+	// Kind is AD_HOC or SCHEDULED; "" when not active.
+	Kind string `json:"kind"`
+	// Reason is the window's, in the words of who set it; "" for none.
+	Reason    string     `json:"reason"`
+	StartedAt *time.Time `json:"startedAt"`
+	// Until is when it ends, windows that follow one another without a gap
+	// taken together; nil when a person ends it by hand, or when not active.
+	Until     *time.Time `json:"until"`
+	StartedBy string     `json:"startedBy"`
+	// Leases is what the window does to running leases: DRAIN or END; "" when
+	// not active.
+	Leases string `json:"leases"`
 }
 
 // ReleaseMemory is a target's release memory in MB: what it offers, what its
