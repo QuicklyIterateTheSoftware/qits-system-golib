@@ -152,21 +152,6 @@ eventstream.Listener{
   queued work and waiting growths move at once. It never makes a lease;
   `found` is false when the lease no longer waits or runs.
 
-- **A lease on a person's own machine** (qits-4754). The owner creates a
-  `SlotAdhoc` lease with `Holder`, the `sub` of the person's token; it waits
-  QUEUED, on no target, until that person's CLI claims it. A client with the
-  person's token calls `ClaimLease(ctx, id, Claim{Claimant, Host})`, which
-  alone answers the unredacted spec, and then `ReportLease(ctx, id,
-  Report{Claimant, State})` again and again while the container runs.
-  - Only the token the person got by signing in works, not one of an agent, a
-    desk or a service. `Env` goes to the container only; the CLI adds no mount,
-    privilege or network because of the spec.
-  - The answer is `StateEnding`: stop the container, report `StateEnded`.
-  - `CodeLeaseEnded` (410): the lease is over; stop, or ask for a new one.
-  - No report for 10 minutes ends the lease.
-  - A last report of `StateExited`, `StateFailed` or `StateEnded` leaves the
-    lease EXITED or FAILED until its owner ends it.
-
 - **The standing preparer** (qits-3601). `PutReleasePreparer(ctx, spec)` keeps
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.
@@ -277,8 +262,9 @@ declare `qits-system-service` under `contracts.pacts` in `.config/qits/release.y
 qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of qits-system-goservice's
 `golden-masters/`, last taken for qits-4739, whose WORKSPACE requests name their
-project, without the states of the retired DESK type (qits-4856);
-`testdata/pacts` in `leasepact` holds the pacts the kit makes for the tenants.
+project, without the states of the retired DESK (qits-4856) and ad-hoc
+(qits-5350) types; `testdata/pacts` in `leasepact` holds the pacts the kit makes
+for the tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 `HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and

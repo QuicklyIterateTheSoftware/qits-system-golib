@@ -38,7 +38,7 @@ func TestALeaseChangeDecodesFieldForField(t *testing.T) {
 	older := `{"leaseId":"l","ownerApp":"qits-workspaces","ownerRef":"17","slotType":"WORKSPACE","state":"QUEUED","detail":"no target"}`
 	got, err = LeaseChanged(frame(NameTargetLeaseChanged, older))
 	if err != nil || got.TargetID != "" || got.ExitCode != nil || got.OOMKills != nil || got.ProjectID != "" || got.TargetName != "" ||
-		got.OOMKilled != nil || got.MemoryLimitBytes != nil || got.Holder != "" || got.Host != "" || got.State != "QUEUED" {
+		got.OOMKilled != nil || got.MemoryLimitBytes != nil || got.State != "QUEUED" {
 		t.Fatalf("got %+v (%v)", got, err)
 	}
 
@@ -46,15 +46,6 @@ func TestALeaseChangeDecodesFieldForField(t *testing.T) {
 	failed := `{"exitCode":1,"leaseId":"l","oomKilled":false,"ownerApp":"qits-release","ownerRef":"rr-1-build","slotType":"RELEASE","state":"EXITED"}`
 	got, err = LeaseChanged(frame(NameTargetLeaseChanged, failed))
 	if err != nil || got.OOMKilled == nil || *got.OOMKilled || got.ExitCode == nil || *got.ExitCode != 1 {
-		t.Fatalf("got %+v (%v)", got, err)
-	}
-}
-
-// An ADHOC lease (qits-4754) has a holder and a host, and never a target.
-func TestAnAdhocLeaseChangeNamesItsHolderAndHost(t *testing.T) {
-	got, err := LeaseChanged(frame(NameTargetLeaseChanged,
-		`{"holder":"p-1","host":"laptop","leaseId":"l","ownerApp":"qits-workspaces","ownerRef":"17","slotType":"ADHOC","state":"GRANTED"}`))
-	if err != nil || got.Holder != "p-1" || got.Host != "laptop" || got.TargetID != "" || got.SlotType != "ADHOC" {
 		t.Fatalf("got %+v (%v)", got, err)
 	}
 }
@@ -82,7 +73,7 @@ func TestALoginChangeDecodesFieldForField(t *testing.T) {
 // occurredAt included.
 func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
 	for typ, want := range map[reflect.Type]string{
-		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName oomKilled memoryLimitBytes holder host",
+		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName oomKilled memoryLimitBytes",
 		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi agy checkedAt occurredAt",
 	} {
 		var names []string
