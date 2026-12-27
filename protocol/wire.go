@@ -186,7 +186,19 @@ const (
 	DockerGCImages         DockerOp = "GC_IMAGES"
 	DockerGCVolumes        DockerOp = "GC_VOLUMES"
 	DockerGCBuildCache     DockerOp = "GC_BUILD_CACHE"
+	// DockerTunnelPause stops the machine's qits-node-tunnel for the frame's
+	// minutes, and DockerUseOff takes the routes of the shared networks away
+	// (nodes-15). Only for a runner whose hello says nodeModes.
+	DockerTunnelPause DockerOp = "TUNNEL_PAUSE"
+	DockerUseOff      DockerOp = "USE_OFF"
 )
+
+// MaxPauseMinutes is the longest pause of a TUNNEL_PAUSE.
+const MaxPauseMinutes = 15
+
+// NodeMode reports whether op is a fixed mode of the runner's helper on the
+// machine, which touches no container.
+func (op DockerOp) NodeMode() bool { return op == DockerTunnelPause || op == DockerUseOff }
 
 // Cleanup reports whether op is one of the three host cleanups, which carry a gc request.
 func (op DockerOp) Cleanup() bool {
@@ -197,7 +209,7 @@ func (op DockerOp) Cleanup() bool {
 func (op DockerOp) Named() bool {
 	switch op {
 	case DockerListContainers, DockerListVolumes, DockerDiskUsage, DockerVolumeSizes,
-		DockerGCImages, DockerGCVolumes, DockerGCBuildCache:
+		DockerGCImages, DockerGCVolumes, DockerGCBuildCache, DockerTunnelPause, DockerUseOff:
 		return false
 	}
 	return true
@@ -264,7 +276,8 @@ var (
 	mountPolicies = []MountPolicy{MountGitReadOnly}
 	dockerOps     = []DockerOp{DockerListContainers, DockerInspectContainer, DockerLogs, DockerExec,
 		DockerStop, DockerRemove, DockerListVolumes, DockerInspectVolume, DockerLogPage,
-		DockerDiskUsage, DockerVolumeSizes, DockerGCImages, DockerGCVolumes, DockerGCBuildCache}
+		DockerDiskUsage, DockerVolumeSizes, DockerGCImages, DockerGCVolumes, DockerGCBuildCache,
+		DockerTunnelPause, DockerUseOff}
 	dockerStatuses = []DockerStatus{StatusOK, StatusNotFound, StatusRefused, StatusFailed}
 	imageBuildOps  = []ImageBuildOp{ImageBuildBegin, ImageBuildEnd}
 	loginPresences = []LoginPresence{LoginPresent, LoginAbsent, LoginUnknown}

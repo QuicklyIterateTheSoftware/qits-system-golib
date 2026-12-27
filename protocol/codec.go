@@ -118,6 +118,9 @@ func encode(frame Frame) *object {
 			if c.SharedBuilder {
 				caps.put("sharedBuilder", true)
 			}
+			if c.NodeModes {
+				caps.put("nodeModes", true)
+			}
 			m.put("capabilities", caps)
 		}
 		if len(f.HeldLeases) > 0 {
@@ -184,6 +187,7 @@ func encode(frame Frame) *object {
 	case SignInCancel:
 		m.put("signInId", f.SignInID)
 	case Docker:
+		f = checkDocker(f)
 		m.put("requestId", encodeUUID(f.RequestID, "docker request"))
 		m.put("op", string(checkKnown(f.Op, dockerOps, "op")))
 		m.put("name", f.Name)
@@ -192,6 +196,7 @@ func encode(frame Frame) *object {
 		m.put("argv", f.Argv)
 		m.put("timeoutSeconds", f.TimeoutSeconds)
 		m.putPresent("gc", f.GC)
+		m.putPresent("minutes", f.Minutes)
 	case SharedImageBuild:
 		f = checkSharedImageBuild(f)
 		m.put("requestId", encodeUUID(f.RequestID, "image build request"))
@@ -607,6 +612,16 @@ func checkReport(r LeaseReport) LeaseReport {
 	return r
 }
 
+func checkDocker(d Docker) Docker {
+	switch {
+	case d.Op != DockerTunnelPause && d.Minutes != nil:
+		refuse("only a pause of the tunnel has minutes")
+	case d.Op == DockerTunnelPause && (d.Minutes == nil || *d.Minutes < 1 || *d.Minutes > MaxPauseMinutes):
+		refuse("a pause of the tunnel is 1 to %d minutes", MaxPauseMinutes)
+	}
+	return d
+}
+
 func checkSharedImageBuild(b SharedImageBuild) SharedImageBuild {
 	checkKnown(b.Op, imageBuildOps, "op")
 	if isBlank(b.LeaseID) {
@@ -667,7 +682,7 @@ func init() {
 		},
 		TypeSignInCancel: func(o *object) Frame { return SignInCancel{SignInID: required(o, "signInId")} },
 		TypeDocker: func(o *object) Frame {
-			return Docker{
+			return checkDocker(Docker{
 				RequestID:      uuid(o, "requestId"),
 				Op:             constant(o, "op", dockerOps),
 				Name:           str(o, "name"),
@@ -676,7 +691,8 @@ func init() {
 				Argv:           stringListOrNil(o, "argv"),
 				TimeoutSeconds: integer(o, "timeoutSeconds"),
 				GC:             str(o, "gc"),
-			}
+				Minutes:        integer(o, "minutes"),
+			})
 		},
 		TypeImageBuild: func(o *object) Frame {
 			return checkSharedImageBuild(SharedImageBuild{
@@ -766,6 +782,7 @@ func decodeHello(o *object) Frame {
 			PullsBeforeDrain: boolVal(c, "pullsBeforeDrain"),
 			RenewsSignIn:     boolVal(c, "renewsSignIn"),
 			SharedBuilder:    boolVal(c, "sharedBuilder"),
+			NodeModes:        boolVal(c, "nodeModes"),
 		}
 	}
 	h.HeldLeases = stringList(o, HeldField)

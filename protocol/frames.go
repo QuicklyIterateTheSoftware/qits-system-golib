@@ -57,6 +57,10 @@ type Capabilities struct {
 	// SharedBuilder says the runner answers a SharedImageBuild frame: its node
 	// has the shared image builder (qits-5338). Absent reads as false.
 	SharedBuilder bool
+	// NodeModes says the runner knows TUNNEL_PAUSE and USE_OFF (nodes-15). An
+	// older one drops a frame with an op that it does not know, and never
+	// answers. Absent reads as false.
+	NodeModes bool
 }
 
 // Reserve asks for work. Unused by the target runner: the server allocates.
@@ -340,9 +344,11 @@ func (c SignInCode) String() string {
 type SignInCancel struct{ SignInID string }
 
 // Docker asks the runner to run one docker operation on the target's own
-// resources, or one of the three host cleanups. RequestID is a UUID, written
+// resources, one of the three host cleanups, or one of the two modes of its
+// helper on the machine (DockerOp.NodeMode). RequestID is a UUID, written
 // in its canonical lowercase form. Every field is always written, null when
-// nil, except GC, which is left out while nil.
+// nil, except GC and Minutes, which are left out while nil. TUNNEL_PAUSE needs
+// Minutes from 1 to MaxPauseMinutes; no other op has them.
 type Docker struct {
 	RequestID      string
 	Op             DockerOp
@@ -356,6 +362,8 @@ type Docker struct {
 	// {"dryRun", "minAge"} for GC_VOLUMES,
 	// {"dryRun", "keepStorageBytes", "builderKeepStorageBytes"} for GC_BUILD_CACHE.
 	GC *string
+	// Minutes is how long a TUNNEL_PAUSE lasts.
+	Minutes *int
 }
 
 // SharedImageBuild begins or ends an image build inside a running RELEASE lease

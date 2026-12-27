@@ -330,6 +330,9 @@ case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
 - **Unknown fields are ignored and not kept.** A Hello's or Ack's key this
   version does not know is dropped, as the runner and qits-system drop it.
 
+- **The modes of a machine** (nodes-15). A runner whose Hello says `nodeModes` answers `TUNNEL_PAUSE` (with `minutes`, 1 to `MaxPauseMinutes`)
+  and `USE_OFF`. One without it drops both unanswered, so do not ask it.
+
 ## Module path
 
 `qits.<QITS_DOMAIN>/qits-system-golib` (owner ruling, epic qits-3101). The
