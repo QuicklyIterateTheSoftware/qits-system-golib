@@ -115,6 +115,9 @@ func encode(frame Frame) *object {
 			if c.RenewsSignIn {
 				caps.put("renewsSignIn", true)
 			}
+			if c.SharedBuilder {
+				caps.put("sharedBuilder", true)
+			}
 			m.put("capabilities", caps)
 		}
 		if len(f.HeldLeases) > 0 {
@@ -209,6 +212,13 @@ func encode(frame Frame) *object {
 		if f.SecretFiles {
 			m.put("secretFiles", true)
 		}
+	case SharedImageBuild:
+		f = checkSharedImageBuild(f)
+		m.put("requestId", encodeUUID(f.RequestID, "image build request"))
+		m.put("op", string(f.Op))
+		m.put("leaseId", f.LeaseID)
+		m.put("buildId", f.BuildID)
+		m.put("image", f.Image)
 	case Inventory:
 		leases := make([]any, len(f.Leases))
 		for i, r := range f.Leases {
@@ -291,6 +301,11 @@ func encode(frame Frame) *object {
 		}
 		m.put("leaseId", f.LeaseID)
 		encodeExecReport(m, f.Report)
+	case ImageBuildResult:
+		m.put("requestId", encodeUUID(f.RequestID, "image build result"))
+		m.put("status", string(checkKnown(f.Status, dockerStatuses, "status")))
+		m.put("address", nonBlank(f.Address))
+		m.put("detail", f.Detail)
 	default:
 		refuse("not a frame this codec knows: %T", frame)
 	}
@@ -666,6 +681,23 @@ func checkExec(e Exec) Exec {
 	return e
 }
 
+func checkSharedImageBuild(b SharedImageBuild) SharedImageBuild {
+	checkKnown(b.Op, imageBuildOps, "op")
+	if isBlank(b.LeaseID) {
+		refuse("an image build request names no lease")
+	}
+	if isBlank(b.BuildID) {
+		refuse("an image build request names no build")
+	}
+	b.Image = nonBlank(b.Image)
+	if b.Op == ImageBuildEnd {
+		b.Image = nil
+	} else if b.Image == nil {
+		refuse("an image build begin names no image")
+	}
+	return b
+}
+
 func checkResets(r NodeMirrorResets) {
 	if r.Git < 0 || r.Artifacts < 0 || r.Images < 0 {
 		refuse("nodeMirrorResets: a generation is negative")
@@ -721,6 +753,15 @@ func init() {
 			}
 		},
 		TypeExec: decodeExec,
+		TypeImageBuild: func(o *object) Frame {
+			return checkSharedImageBuild(SharedImageBuild{
+				RequestID: uuid(o, "requestId"),
+				Op:        constant(o, "op", imageBuildOps),
+				LeaseID:   required(o, "leaseId"),
+				BuildID:   required(o, "buildId"),
+				Image:     str(o, "image"),
+			})
+		},
 
 		TypeInventory: decodeInventory,
 		TypeUsage: func(o *object) Frame {
@@ -767,6 +808,14 @@ func init() {
 			return r
 		},
 		TypeExecResult: decodeExecResult,
+		TypeImageBuildResult: func(o *object) Frame {
+			return ImageBuildResult{
+				RequestID: uuid(o, "requestId"),
+				Status:    constant(o, "status", dockerStatuses),
+				Address:   nonBlank(str(o, "address")),
+				Detail:    str(o, "detail"),
+			}
+		},
 		TypeExecExited: func(o *object) Frame {
 			f := ExecExited{
 				LeaseID: required(o, "leaseId"),
@@ -805,6 +854,7 @@ func decodeHello(o *object) Frame {
 			KVM:              boolVal(c, "kvm"),
 			PullsBeforeDrain: boolVal(c, "pullsBeforeDrain"),
 			RenewsSignIn:     boolVal(c, "renewsSignIn"),
+			SharedBuilder:    boolVal(c, "sharedBuilder"),
 		}
 	}
 	h.HeldLeases = stringList(o, HeldField)

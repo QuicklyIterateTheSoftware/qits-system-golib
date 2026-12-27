@@ -49,6 +49,7 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 		protocol.TypeDocker, protocol.TypeExec, protocol.TypeInventory, protocol.TypeLoginState,
 		protocol.TypeHealthChecked, protocol.TypeSignInProgress, protocol.TypeDockerResult,
 		protocol.TypeExecResult, protocol.TypeExecExited, protocol.TypeUsage, protocol.TypeUpgradeReady,
+		protocol.TypeImageBuild, protocol.TypeImageBuildResult,
 	} {
 		types[typ] = false
 	}
@@ -159,6 +160,28 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 			WorkVolume:  protocol.Ptr("rel-qrels-rr-1"),
 			SecretEnv:   protocol.Ptr(true),
 			SecretFiles: true,
+		},
+		"image-build-begin": protocol.SharedImageBuild{
+			RequestID: r1,
+			Op:        protocol.ImageBuildBegin,
+			LeaseID:   "0f3c2b1a-9e8d-4c7b-a6f5-e4d3c2b1a098",
+			BuildID:   "image-qits-ci-service",
+			Image:     protocol.Ptr("qits/qits-ci-service"),
+		},
+		"image-build-end": protocol.SharedImageBuild{
+			RequestID: r1,
+			Op:        protocol.ImageBuildEnd,
+			LeaseID:   "0f3c2b1a-9e8d-4c7b-a6f5-e4d3c2b1a098",
+			BuildID:   "image-qits-ci-service",
+		},
+		"image-build-result": protocol.ImageBuildResult{
+			RequestID: r1, Status: protocol.StatusOK, Address: protocol.Ptr("tcp://qits-system-runner-buildkit:1234"),
+		},
+		"image-build-result-no-address": protocol.ImageBuildResult{
+			RequestID: r1, Status: protocol.StatusOK, Detail: protocol.Ptr("the shared builder did not start"),
+		},
+		"image-build-result-refused": protocol.ImageBuildResult{
+			RequestID: r1, Status: protocol.StatusRefused, Detail: protocol.Ptr("the node's disk is short"),
 		},
 		"docker-result-refused": protocol.DockerResult{RequestID: r1, Status: protocol.StatusRefused},
 		"estate-lease-ended": protocol.Estate{

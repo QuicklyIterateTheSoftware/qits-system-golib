@@ -174,6 +174,18 @@ eventstream.Listener{
   lease not yet on a target waits QUEUED, with a detail, until its target's
   runner reports it. Both are left out of the body when unset.
 
+- **An image build on the node's shared builder** (qits-5338). A step of a
+  RUNNING RELEASE lease that builds an image asks for its node's shared builder
+  first: `BeginImageBuild(ctx, lease, buildID, image)` answers a
+  `SharedImageBuild{Address, Detail}`. With no `Address`, build with the
+  request's own builder; `Detail` says why. `buildID` is your own
+  (`CheckImageBuildID`), and a begin repeated before the end answers the address
+  again. When the step is over, whatever became of it, call `EndImageBuild(ctx,
+  lease, buildID)` until it returns nil: it is idempotent and works after the
+  lease ENDED. 409 `IMAGE_BUILD_REFUSED` says wait and ask again; 409
+  `SHARED_BUILDER_UNSUPPORTED` says the target's runner does not report
+  `sharedBuilder`. This is not an IMAGE_BUILD lease, whose spec is `ImageBuild`.
+
 - **A project's own session files** (qits-4739). `LeaseSpec.Project` is the id
   of the project a WORKSPACE lease is for. The runner gives its
   container that project's session volume, so it does not see other projects'
@@ -277,6 +289,11 @@ The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.
 
+The calls `BeginLeaseImageBuild` (binds `address` and `detail`) and
+`EndLeaseImageBuild` (binds the status) are qits-5338's, with the state params
+`leaseId` and `buildId`. Golden masters from before it do not record them: a row
+that names one fails there, and no other row does.
+
 What is not there (qits-4385): `NoSuchLease` (`GetLease`, `EndLease`) and
 `NoSuchWorkVolume` (`PurgeWorkVolume`). Without `Reads`, a row in a state whose
 recorded answer is a refusal binds its `code` to the recorded value and its
@@ -311,6 +328,15 @@ case protocol.Estate:   // f.Leases, f.Purges, f.HostCleanup
 - **Renewing a sign-in** (qits-4997). A runner whose Hello says
   `renewsSignIn` honours a `SignIn`'s `renew`: it signs in again although a
   login is present. Both keys are written only when true.
+- **The shared builder** (qits-5338). A runner whose Hello says `sharedBuilder`
+  (written only when true) answers `SharedImageBuild` (`image-build`:
+  `requestId`, `op`, `leaseId`, `buildId`, `image`) with `ImageBuildResult`
+  (`image-build-result`: `requestId`, `status`, `address`, `detail`). `BEGIN`
+  asks for the node's shared builder for a build inside a RELEASE lease: `OK`
+  with an `address`, `OK` with none and a `detail` (use the request's own
+  builder), `REFUSED` (wait and ask again), `NOT_FOUND` or `FAILED`. `END`
+  carries no image and is answered `OK` for an unknown build too. `ImageBuild`
+  is something else: the spec of an IMAGE_BUILD lease.
 - **The golden frames** in `protocol/goldenframes/frames/` are the source,
   edited by hand: qits-system-goservice and the Go runner
   (qits-system-runner-godaemon) both read them from here. To add or change a

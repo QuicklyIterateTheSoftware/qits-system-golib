@@ -70,15 +70,17 @@ const (
 	TypeSignInCancel = "signInCancel"
 	TypeDocker       = "docker"
 	TypeExec         = "exec"
+	TypeImageBuild   = "image-build" // SharedImageBuild (qits-5338)
 	// runner -> qits-system
-	TypeInventory      = "inventory"
-	TypeLoginState     = "loginState"
-	TypeHealthChecked  = "healthChecked"
-	TypeSignInProgress = "signInProgress"
-	TypeDockerResult   = "docker-result"
-	TypeExecResult     = "exec-result"
-	TypeExecExited     = "exec-exited"
-	TypeUsage          = "usage"
+	TypeInventory        = "inventory"
+	TypeLoginState       = "loginState"
+	TypeHealthChecked    = "healthChecked"
+	TypeSignInProgress   = "signInProgress"
+	TypeDockerResult     = "docker-result"
+	TypeExecResult       = "exec-result"
+	TypeExecExited       = "exec-exited"
+	TypeUsage            = "usage"
+	TypeImageBuildResult = "image-build-result"
 )
 
 // The identity roots every name a target runner uses is derived from
@@ -206,7 +208,7 @@ func (op DockerOp) Named() bool {
 	return true
 }
 
-// DockerStatus is a docker-result's or exec-result's status.
+// DockerStatus is a docker-result's, exec-result's or image-build-result's status.
 type DockerStatus string
 
 const (
@@ -224,6 +226,14 @@ const (
 	ExecStates  ExecOp = "STATES"
 	ExecLogPage ExecOp = "LOG_PAGE"
 	ExecCancel  ExecOp = "CANCEL"
+)
+
+// ImageBuildOp is an image-build frame's operation (qits-5338).
+type ImageBuildOp string
+
+const (
+	ImageBuildBegin ImageBuildOp = "BEGIN"
+	ImageBuildEnd   ImageBuildOp = "END"
 )
 
 // ExecState is one command's state in a lease.
@@ -282,6 +292,7 @@ var (
 		DockerDiskUsage, DockerVolumeSizes, DockerGCImages, DockerGCVolumes, DockerGCBuildCache}
 	dockerStatuses = []DockerStatus{StatusOK, StatusNotFound, StatusRefused, StatusFailed}
 	execOps        = []ExecOp{ExecStart, ExecStates, ExecLogPage, ExecCancel}
+	imageBuildOps  = []ImageBuildOp{ImageBuildBegin, ImageBuildEnd}
 	execStates     = []ExecState{ExecStateRunning, ExecStateExited, ExecStateFailed, ExecStateCancelled}
 	loginPresences = []LoginPresence{LoginPresent, LoginAbsent, LoginUnknown}
 	signInStates   = []SignInState{SignInStarting, SignInAwaitingCode, SignInAwaitingBrowser,

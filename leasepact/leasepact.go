@@ -60,6 +60,11 @@ const (
 	PutReleasePreparer    Call = "putReleasePreparer"
 	GetReleasePreparer    Call = "getReleasePreparer"
 	DeleteReleasePreparer Call = "deleteReleasePreparer"
+
+	// qits-5338: an image build inside a RELEASE lease on the node's shared
+	// builder. Golden masters from before it do not record them.
+	BeginLeaseImageBuild Call = "beginLeaseImageBuild"
+	EndLeaseImageBuild   Call = "endLeaseImageBuild"
 )
 
 // The provider states qits-system records for the WORKSPACE tenant, and the
@@ -155,6 +160,8 @@ func DefaultReads(c Call) []string {
 		return []string{"ownerApp", "specHash", "leases[].id", "leases[].targetId", "leases[].state", "leases[].role"}
 	case DeleteReleasePreparer:
 		return []string{"leases[].id", "leases[].state"}
+	case BeginLeaseImageBuild:
+		return []string{"address", "detail"}
 	}
 	return []string{}
 }
@@ -296,7 +303,7 @@ var known = map[Call]bool{
 	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
 	LeaseLogPage: true, StartLeaseExec: true, ListLeaseExecs: true, GetLeaseExec: true, CancelLeaseExec: true,
 	LeaseExecLogPage: true, ResizeLeaseMemory: true, PutReleasePreparer: true, GetReleasePreparer: true,
-	DeleteReleasePreparer: true,
+	DeleteReleasePreparer: true, BeginLeaseImageBuild: true, EndLeaseImageBuild: true,
 }
 
 func optional(c Call) bool {
@@ -414,6 +421,18 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 		return err == nil, "", err
 	case DeleteReleasePreparer:
 		_, err := c.DeleteReleasePreparer(ctx)
+		return err == nil, "", err
+	case BeginLeaseImageBuild:
+		var req struct {
+			Image string `json:"image"`
+		}
+		if err := json.Unmarshal(op.Body, &req); err != nil {
+			return false, "", fmt.Errorf("leasepact: the recorded image build in '%s' names no image: %w", op.State, err)
+		}
+		_, err := c.BeginImageBuild(ctx, leaseID, op.Params["buildId"], req.Image)
+		return err == nil, "", err
+	case EndLeaseImageBuild:
+		err := c.EndImageBuild(ctx, leaseID, op.Params["buildId"])
 		return err == nil, "", err
 	}
 	return false, "", fmt.Errorf("leasepact: no call %q", r.Call)

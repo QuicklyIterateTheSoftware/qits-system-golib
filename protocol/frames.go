@@ -30,7 +30,7 @@ type Hello struct {
 // Capabilities is a Hello's capabilities: the base's docker, arch and os, an
 // always-empty labels object (the target runner sends none; decoding checks it
 // is an object and drops it), then the target runner's keys, each always written
-// except renewsSignIn, which is written only when true.
+// except renewsSignIn and sharedBuilder, which are written only when true.
 // An absent key reads as false, 0 or nil.
 type Capabilities struct {
 	Docker           bool
@@ -54,6 +54,9 @@ type Capabilities struct {
 	// RenewsSignIn says the runner honours a SignIn's Renew (qits-4997).
 	// Absent reads as false.
 	RenewsSignIn bool
+	// SharedBuilder says the runner answers a SharedImageBuild frame: its node
+	// has the shared image builder (qits-5338). Absent reads as false.
+	SharedBuilder bool
 }
 
 // Reserve asks for work. Unused by the target runner: the server allocates.
@@ -380,14 +383,27 @@ func (e Exec) String() string {
 		e.RequestID, e.Op, e.LeaseID, deref(e.ExecID), e.Argv, sortedKeys(e.Env))
 }
 
-func (Estate) FrameType() string       { return TypeEstate }
-func (ProbeLogin) FrameType() string   { return TypeProbeLogin }
-func (HealthCheck) FrameType() string  { return TypeHealthCheck }
-func (SignIn) FrameType() string       { return TypeSignIn }
-func (SignInCode) FrameType() string   { return TypeSignInCode }
-func (SignInCancel) FrameType() string { return TypeSignInCancel }
-func (Docker) FrameType() string       { return TypeDocker }
-func (Exec) FrameType() string         { return TypeExec }
+// SharedImageBuild begins or ends an image build inside a running RELEASE lease
+// on the node's shared builder (type "image-build", qits-5338). It is not the
+// ImageBuild of an IMAGE_BUILD lease's spec. LeaseID and BuildID are required,
+// and BEGIN needs an Image; END carries none and is written with null.
+type SharedImageBuild struct {
+	RequestID string
+	Op        ImageBuildOp
+	LeaseID   string
+	BuildID   string
+	Image     *string
+}
+
+func (Estate) FrameType() string           { return TypeEstate }
+func (ProbeLogin) FrameType() string       { return TypeProbeLogin }
+func (HealthCheck) FrameType() string      { return TypeHealthCheck }
+func (SignIn) FrameType() string           { return TypeSignIn }
+func (SignInCode) FrameType() string       { return TypeSignInCode }
+func (SignInCancel) FrameType() string     { return TypeSignInCancel }
+func (Docker) FrameType() string           { return TypeDocker }
+func (Exec) FrameType() string             { return TypeExec }
+func (SharedImageBuild) FrameType() string { return TypeImageBuild }
 
 // --- target frames, runner -> qits-system ----------------------------------------------------
 
@@ -529,14 +545,32 @@ type ExecExited struct {
 	Report  ExecReport
 }
 
-func (Inventory) FrameType() string      { return TypeInventory }
-func (Usage) FrameType() string          { return TypeUsage }
-func (LoginState) FrameType() string     { return TypeLoginState }
-func (HealthChecked) FrameType() string  { return TypeHealthChecked }
-func (SignInProgress) FrameType() string { return TypeSignInProgress }
-func (DockerResult) FrameType() string   { return TypeDockerResult }
-func (ExecResult) FrameType() string     { return TypeExecResult }
-func (ExecExited) FrameType() string     { return TypeExecExited }
+// ImageBuildResult answers a SharedImageBuild frame (qits-5338). To a BEGIN:
+//   - OK with an Address: build on the shared builder there.
+//   - OK without one: it cannot be had, and Detail says why; build with the
+//     request's own builder.
+//   - REFUSED: wait and ask again; Detail says why.
+//   - NOT_FOUND: no running RELEASE lease container here.
+//   - FAILED: any other failure.
+//
+// An END is answered OK, also for a build the runner does not know. Address and
+// Detail are always written, null when nil; a blank Address is nil.
+type ImageBuildResult struct {
+	RequestID string
+	Status    DockerStatus
+	Address   *string
+	Detail    *string
+}
+
+func (Inventory) FrameType() string        { return TypeInventory }
+func (Usage) FrameType() string            { return TypeUsage }
+func (LoginState) FrameType() string       { return TypeLoginState }
+func (HealthChecked) FrameType() string    { return TypeHealthChecked }
+func (SignInProgress) FrameType() string   { return TypeSignInProgress }
+func (DockerResult) FrameType() string     { return TypeDockerResult }
+func (ExecResult) FrameType() string       { return TypeExecResult }
+func (ExecExited) FrameType() string       { return TypeExecExited }
+func (ImageBuildResult) FrameType() string { return TypeImageBuildResult }
 
 func deref(s *string) string {
 	if s == nil {
