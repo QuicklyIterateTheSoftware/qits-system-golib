@@ -143,6 +143,27 @@ eventstream.Listener{
   (its volume held with `HoldWorkVolume`). `DeleteReleasePreparer` ends them
   all.
 
+- **Every change of a lease, as it happens** (qits-5566). `FollowLeases(ctx,
+  leases.FollowOptions{…})` reads qits-system's live stream until `ctx` ends and connects
+  again by itself. `Lease` gets each live lease after a connect, then each one
+  that changed; a lease that is over comes once more, `ENDED` with its exit code.
+  An end that was missed is read with `GetLease`; name the leases you believe live
+  in `Held`, so that this holds after your own restart too. The same state may
+  come twice. Between `Lost` and `Ready` use what you used before (a ticker, the
+  events); `Lost(ErrNotSupported)` is a qits-system without the stream.
+
+  ```go
+  go system.FollowLeases(ctx, leases.FollowOptions{
+  	Lease: func(l leases.Lease) { views.put(l); wake() },
+  	Held:  views.liveIDs,
+  	Ready: func() { ticker.slow() },
+  	Lost:  func(error) { ticker.fast() },
+  })
+  ```
+
+  Its pact is a `leasepact.GetLease` row; the stream itself has none, since a pact
+  cannot hold a stream that stays open.
+
 - **No commands** (qits-5338). This library runs no command in a lease: the
   steps of a release run in the step daemon of its container, which talks to
   qits-release itself.
