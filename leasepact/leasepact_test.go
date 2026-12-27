@@ -102,25 +102,14 @@ func TestTheTenantsPacts(t *testing.T) {
 				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ExitedReleaseLease, Call: EndLease,
 				Reads: []string{"id", "state", "exitCode", "oomKilled"}},
-			// qits-3601: a request's steps as commands in one container, its memory resized in place,
-			// and the standing preparer every request's preparation runs in.
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: StartLeaseExec},
-			// the same start again, with its key: the command it made, 200
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: StartLeaseExec},
-			// qits-3545: a command is looked up by its key, never by listing the lease's every command
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommandAfterAnEndedOne, Call: ListLeaseExecs},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: GetLeaseExec},
-			{Trigger: contracts.OnEvent("ReleaseRequestEnded"), State: ReleaseLeaseRunningACommand, Call: CancelLeaseExec},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.followLog"), State: ReleaseLeaseRunningACommand, Call: LeaseExecLogPage},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: ResizeLeaseMemory, Variant: "shrink"},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: ReleaseLeaseRunningACommand, Call: ResizeLeaseMemory, Variant: "grow"},
+			// qits-3601: a request's memory resized in place, and the standing preparer every
+			// request's preparation runs in.
+			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLease, Call: ResizeLeaseMemory},
 			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: PutReleasePreparer},
 			{Trigger: contracts.OnSchedule("ReleasePreparer.keep"), State: StandingReleasePreparer, Call: GetReleasePreparer},
 			{Trigger: contracts.OnOperation("stopReleasePreparer"), State: StandingReleasePreparer, Call: DeleteReleasePreparer},
-			// qits-3510: a request's own lease mounts its git store read-only, and its
-			// commands take their secrets as files.
+			// qits-3510: a request's own lease mounts its git store read-only.
 			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: CreateLease},
-			{Trigger: contracts.OnSchedule("ReleaseSteps.run"), State: RunningReleaseLeaseWithReadOnlyGitStore, Call: StartLeaseExec},
 		}},
 	}
 	dir, _ := masters(t)

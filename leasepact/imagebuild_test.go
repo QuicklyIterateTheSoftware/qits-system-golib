@@ -76,7 +76,7 @@ func TestTheImageBuildCallsWriteTheirPact(t *testing.T) {
 // Golden masters without the calls fail only a pact that names them.
 func TestOnlyAConsumerOfTheImageBuildCallsNeedsThemRecorded(t *testing.T) {
 	_, g := masters(t)
-	if _, err := goldenRows(g, []Row{{Trigger: start, State: RunningReleaseLease, Call: StartLeaseExec}}); err != nil {
+	if _, err := goldenRows(g, []Row{{Trigger: start, State: RunningReleaseLease, Call: ResizeLeaseMemory}}); err != nil {
 		t.Errorf("a row of another call: %v", err)
 	}
 	_, err := goldenRows(g, []Row{{Trigger: start, State: DeclaredTarget, Call: BeginLeaseImageBuild}})

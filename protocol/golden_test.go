@@ -46,9 +46,9 @@ func TestTheGoldensCoverEveryFrameTypeDockerOpAndSlotType(t *testing.T) {
 		protocol.TypeBacklog, protocol.TypeNothing, protocol.TypeUpgrade, protocol.TypeRetire,
 		protocol.TypeQuarantined, protocol.TypeReinstated, protocol.TypeEstate, protocol.TypeProbeLogin,
 		protocol.TypeHealthCheck, protocol.TypeSignIn, protocol.TypeSignInCode, protocol.TypeSignInCancel,
-		protocol.TypeDocker, protocol.TypeExec, protocol.TypeInventory, protocol.TypeLoginState,
+		protocol.TypeDocker, protocol.TypeInventory, protocol.TypeLoginState,
 		protocol.TypeHealthChecked, protocol.TypeSignInProgress, protocol.TypeDockerResult,
-		protocol.TypeExecResult, protocol.TypeExecExited, protocol.TypeUsage, protocol.TypeUpgradeReady,
+		protocol.TypeUsage, protocol.TypeUpgradeReady,
 		protocol.TypeImageBuild, protocol.TypeImageBuildResult,
 	} {
 		types[typ] = false
@@ -149,18 +149,6 @@ func TestTypedFramesEncodeToTheirGoldens(t *testing.T) {
 		"retire-superseded":               protocol.Retire{Reason: protocol.Ptr("superseded by 2026.1222.40000")},
 		"usage-whole-percent":             protocol.Usage{CPUBusyPercent: protocol.Ptr(100.0), CPUCount: protocol.Ptr(8)},
 		"health-check-without-request-id": protocol.HealthCheck{},
-		"exec-start": protocol.Exec{
-			RequestID:   r1,
-			Op:          protocol.ExecStart,
-			LeaseID:     "0f3c2b1a-9e8d-4c7b-a6f5-e4d3c2b1a098",
-			ExecID:      protocol.Ptr("e1"),
-			Argv:        []string{"bash", "-c", "./mvnw -B verify"},
-			Env:         map[string]string{"QITS_TOKEN": "qits_tok_X", "MAVEN_OPTS": "-Xmx2g"},
-			Workdir:     protocol.Ptr("/work/rel-qrels-rr-1"),
-			WorkVolume:  protocol.Ptr("rel-qrels-rr-1"),
-			SecretEnv:   protocol.Ptr(true),
-			SecretFiles: true,
-		},
 		"image-build-begin": protocol.SharedImageBuild{
 			RequestID: r1,
 			Op:        protocol.ImageBuildBegin,

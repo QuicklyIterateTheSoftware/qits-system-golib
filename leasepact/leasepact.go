@@ -19,7 +19,6 @@ import (
 	"io/fs"
 	"net/http"
 	"slices"
-	"strconv"
 	"testing"
 
 	"qits.wohlben.eu/qits-integrations-golib/contracts"
@@ -49,13 +48,8 @@ const (
 	TargetCapacity   Call = "getTargetCapacity"
 	LeaseLogPage     Call = "leaseLogPage"
 
-	// qits-3601: commands in a RELEASE lease, its memory in place, and the
-	// standing release preparer.
-	StartLeaseExec        Call = "startLeaseExec"
-	ListLeaseExecs        Call = "listLeaseExecs"
-	GetLeaseExec          Call = "getLeaseExec"
-	CancelLeaseExec       Call = "cancelLeaseExec"
-	LeaseExecLogPage      Call = "leaseExecLogPage"
+	// qits-3601: a RELEASE lease's memory in place, and the standing release
+	// preparer.
 	ResizeLeaseMemory     Call = "resizeLeaseMemory"
 	PutReleasePreparer    Call = "putReleasePreparer"
 	GetReleasePreparer    Call = "getReleasePreparer"
@@ -91,21 +85,12 @@ const (
 	// An exited step the OOM killer stopped: exit code 137, oomKilled true,
 	// and its step log (qits-3408).
 	ExitedReleaseLease = "an exited release lease"
-	// RunningReleaseLease running one command, mvn -B verify, started with
-	// the key verify-1 (qits-3601): the runner reports it RUNNING, cancels
-	// it and pages its log, and a start with that key answers it (200).
-	// Param execId.
-	ReleaseLeaseRunningACommand = "a release lease running a command"
-	// ReleaseLeaseRunningACommand after an earlier command, started with
-	// the key verify-0 and EXITED (qits-3545): a listing by the key
-	// verify-1 answers the running command alone. Param execId.
-	ReleaseLeaseRunningACommandAfterAnEndedOne = "a release lease running a command after an ended one"
 	// qits-release's standing release preparer RUNNING on target lab
 	// (qits-3601). Param leaseId is the preparer's lease.
 	StandingReleasePreparer = "a standing release preparer"
 	// RunningReleaseLease's request isolated (qits-3510): its createLease
-	// sends spec.mountPolicy GIT_READ_ONLY, and its startLeaseExec sends
-	// secretFiles. The target's runner reports releaseIsolation.
+	// sends spec.mountPolicy GIT_READ_ONLY. The target's runner reports
+	// releaseIsolation.
 	RunningReleaseLeaseWithReadOnlyGitStore = "a running release lease with a read-only git store"
 )
 
@@ -148,12 +133,6 @@ func DefaultReads(c Call) []string {
 		return []string{"workKey", "targetName", "volumeName"}
 	case LeaseLogPage:
 		return []string{"leaseId", "text", "truncated", "next"}
-	case StartLeaseExec, GetLeaseExec, CancelLeaseExec:
-		return execReads
-	case ListLeaseExecs:
-		return each(execReads)
-	case LeaseExecLogPage:
-		return []string{"execId", "text", "cursor", "truncated"}
 	case ResizeLeaseMemory:
 		return []string{"id", "state", "releaseMemory", "releaseMemoryRequested"}
 	case PutReleasePreparer, GetReleasePreparer:
@@ -165,8 +144,6 @@ func DefaultReads(c Call) []string {
 	}
 	return []string{}
 }
-
-var execReads = []string{"id", "leaseId", "state", "exitCode", "oomKilled", "detail"}
 
 func each(paths []string) []string {
 	out := make([]string, len(paths))
@@ -301,13 +278,12 @@ func caller(r Row) func(ctx context.Context, base string, op contracts.Operation
 var known = map[Call]bool{
 	CreateLease: true, ListLeases: true, GetLease: true, EndLease: true, RefreshLease: true,
 	ReplaceLeaseSpec: true, PurgeWorkVolume: true, HoldWorkVolume: true, ListTargets: true, TargetCapacity: true,
-	LeaseLogPage: true, StartLeaseExec: true, ListLeaseExecs: true, GetLeaseExec: true, CancelLeaseExec: true,
-	LeaseExecLogPage: true, ResizeLeaseMemory: true, PutReleasePreparer: true, GetReleasePreparer: true,
+	LeaseLogPage: true, ResizeLeaseMemory: true, PutReleasePreparer: true, GetReleasePreparer: true,
 	DeleteReleasePreparer: true, BeginLeaseImageBuild: true, EndLeaseImageBuild: true,
 }
 
 func optional(c Call) bool {
-	return c == GetLease || c == EndLease || c == PurgeWorkVolume || c == GetLeaseExec
+	return c == GetLease || c == EndLease || c == PurgeWorkVolume
 }
 
 // call makes the call with the recording's inputs. It returns whether the
@@ -370,34 +346,6 @@ func call(ctx context.Context, c *leases.Client, r Row, op contracts.Operation) 
 	case LeaseLogPage:
 		p, err := c.LeaseLogPage(ctx, leaseID, first(op, "after"))
 		return err == nil, p.LeaseID, err
-	case StartLeaseExec:
-		var req leases.StartExec
-		if err := json.Unmarshal(op.Body, &req); err != nil {
-			return false, "", fmt.Errorf("leasepact: the recorded start in '%s' is no StartExec: %w", op.State, err)
-		}
-		e, err := c.StartExec(ctx, leaseID, req)
-		return err == nil, e.LeaseID, err
-	case ListLeaseExecs:
-		// A recorded ?key= is a lookup by key (qits-3545); without one, the whole list.
-		if key := first(op, "key"); key != "" {
-			_, err := c.FindExecs(ctx, leaseID, key)
-			return err == nil, "", err
-		}
-		_, err := c.ListExecs(ctx, leaseID)
-		return err == nil, "", err
-	case GetLeaseExec:
-		e, found, err := c.GetExec(ctx, leaseID, op.Params["execId"])
-		return found, e.LeaseID, err
-	case CancelLeaseExec:
-		e, err := c.CancelExec(ctx, leaseID, op.Params["execId"])
-		return err == nil, e.LeaseID, err
-	case LeaseExecLogPage:
-		cursor, err := strconv.ParseInt(firstOr(op, "cursor", "0"), 10, 64)
-		if err != nil {
-			return false, "", fmt.Errorf("leasepact: the recorded cursor in '%s' is no number: %w", op.State, err)
-		}
-		p, err := c.ExecLogPage(ctx, leaseID, op.Params["execId"], cursor)
-		return err == nil && p.ExecID != "", "", err
 	case ResizeLeaseMemory:
 		var req struct {
 			MemoryMB int `json:"memoryMb"`
@@ -444,14 +392,6 @@ func first(op contracts.Operation, name string) string {
 		return op.Example(v[0])
 	}
 	return ""
-}
-
-// firstOr is first, or def when the recording has no such query value.
-func firstOr(op contracts.Operation, name, def string) string {
-	if v := first(op, name); v != "" {
-		return v
-	}
-	return def
 }
 
 // bearer sends the recorded authorization as it is. The mock server is no

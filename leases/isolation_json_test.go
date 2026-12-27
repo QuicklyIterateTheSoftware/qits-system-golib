@@ -33,26 +33,6 @@ func TestLeaseSpecCarriesItsMountPolicy(t *testing.T) {
 	}
 }
 
-// qits-3510: secretFiles is sent when true, and a start without it is the
-// body it always was.
-func TestStartExecCarriesSecretFiles(t *testing.T) {
-	b, err := json.Marshal(StartExec{Script: "make", SecretFiles: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(b) != `{"script":"make","secretFiles":true}` {
-		t.Errorf("start = %s", b)
-	}
-	var back StartExec
-	if err := json.Unmarshal(b, &back); err != nil || !back.SecretFiles {
-		t.Errorf("back = %+v, %v", back, err)
-	}
-	b, _ = json.Marshal(StartExec{Script: "make", Key: "k"})
-	if string(b) != `{"script":"make","key":"k"}` {
-		t.Errorf("a start without secret files = %s", b)
-	}
-}
-
 // qits-3510: the two refusals read as their codes.
 func TestReleaseIsolationRefusals(t *testing.T) {
 	var err error = &Refused{Op: "create a lease", Status: 409, Code: CodeReleaseIsolationUnsupported}

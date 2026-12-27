@@ -69,7 +69,6 @@ const (
 	TypeSignInCode   = "signInCode"
 	TypeSignInCancel = "signInCancel"
 	TypeDocker       = "docker"
-	TypeExec         = "exec"
 	TypeImageBuild   = "image-build" // SharedImageBuild (qits-5338)
 	// runner -> qits-system
 	TypeInventory        = "inventory"
@@ -77,8 +76,6 @@ const (
 	TypeHealthChecked    = "healthChecked"
 	TypeSignInProgress   = "signInProgress"
 	TypeDockerResult     = "docker-result"
-	TypeExecResult       = "exec-result"
-	TypeExecExited       = "exec-exited"
 	TypeUsage            = "usage"
 	TypeImageBuildResult = "image-build-result"
 )
@@ -107,8 +104,6 @@ const (
 	NodeGitDir = "/qits-node-git"
 	// ReleaseWorkKeyPrefix starts every RELEASE lease's work key: rel-<request>.
 	ReleaseWorkKeyPrefix = "rel-"
-	// MaxRunningExecs is how many commands run at once in one lease.
-	MaxRunningExecs = 4
 
 	EnvReleaseStep                   = "QITS_RELEASE_STEP"
 	EnvNodeGitObjects                = "QITS_NODE_GIT_OBJECTS"
@@ -208,7 +203,7 @@ func (op DockerOp) Named() bool {
 	return true
 }
 
-// DockerStatus is a docker-result's, exec-result's or image-build-result's status.
+// DockerStatus is a docker-result's or image-build-result's status.
 type DockerStatus string
 
 const (
@@ -218,32 +213,12 @@ const (
 	StatusFailed   DockerStatus = "FAILED"
 )
 
-// ExecOp is an exec frame's operation (qits-3601).
-type ExecOp string
-
-const (
-	ExecStart   ExecOp = "START"
-	ExecStates  ExecOp = "STATES"
-	ExecLogPage ExecOp = "LOG_PAGE"
-	ExecCancel  ExecOp = "CANCEL"
-)
-
 // ImageBuildOp is an image-build frame's operation (qits-5338).
 type ImageBuildOp string
 
 const (
 	ImageBuildBegin ImageBuildOp = "BEGIN"
 	ImageBuildEnd   ImageBuildOp = "END"
-)
-
-// ExecState is one command's state in a lease.
-type ExecState string
-
-const (
-	ExecStateRunning   ExecState = "RUNNING"
-	ExecStateExited    ExecState = "EXITED"
-	ExecStateFailed    ExecState = "FAILED"
-	ExecStateCancelled ExecState = "CANCELLED"
 )
 
 // LoginPresence is a harness login's presence. Unknown or absent reads as LoginUnknown.
@@ -291,9 +266,7 @@ var (
 		DockerStop, DockerRemove, DockerListVolumes, DockerInspectVolume, DockerLogPage,
 		DockerDiskUsage, DockerVolumeSizes, DockerGCImages, DockerGCVolumes, DockerGCBuildCache}
 	dockerStatuses = []DockerStatus{StatusOK, StatusNotFound, StatusRefused, StatusFailed}
-	execOps        = []ExecOp{ExecStart, ExecStates, ExecLogPage, ExecCancel}
 	imageBuildOps  = []ImageBuildOp{ImageBuildBegin, ImageBuildEnd}
-	execStates     = []ExecState{ExecStateRunning, ExecStateExited, ExecStateFailed, ExecStateCancelled}
 	loginPresences = []LoginPresence{LoginPresent, LoginAbsent, LoginUnknown}
 	signInStates   = []SignInState{SignInStarting, SignInAwaitingCode, SignInAwaitingBrowser,
 		SignInSucceeded, SignInFailed, SignInExpired, SignInCancelled}

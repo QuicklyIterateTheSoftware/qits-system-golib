@@ -354,8 +354,8 @@ func isMissing(err error, code, sentence string) bool {
 	return ok && r.Status == http.StatusNotFound && (r.Code == code || r.Code == "" && r.Message == sentence)
 }
 
-// isNotFound tells whether err is any 404. It is for the APIs whose 404 has
-// no code of its own yet (GetExec, SetLeasePriority); see isMissing.
+// isNotFound tells whether err is any 404. It is for the API whose 404 has
+// no code of its own yet (SetLeasePriority); see isMissing.
 func isNotFound(err error) bool {
 	r, ok := AsRefused(err)
 	return ok && r.Status == http.StatusNotFound

@@ -48,7 +48,7 @@ const (
 
 	// qits-3510.
 	CodeMountPolicyNotAllowed       = "MOUNT_POLICY_NOT_ALLOWED"      // 400: a mountPolicy on a lease that is not a RELEASE request's
-	CodeReleaseIsolationUnsupported = "RELEASE_ISOLATION_UNSUPPORTED" // 409: a mountPolicy or secretFiles, and the target's runner does not report releaseIsolation
+	CodeReleaseIsolationUnsupported = "RELEASE_ISOLATION_UNSUPPORTED" // 409: a mountPolicy, and the target's runner does not report releaseIsolation
 
 	// qits-4739.
 	CodeProjectSessionsUnsupported = "PROJECT_SESSIONS_UNSUPPORTED" // 409: a spec.project, and the target's runner does not report projectSessions
@@ -155,10 +155,6 @@ func (r *Refused) Is(target error) bool {
 		return r.Code == CodeDockerRefused
 	case ErrNoStepLog:
 		return r.logPage && r.Status == 404
-	case ErrExecBusy:
-		return r.Code == CodeExecBusy
-	case ErrExecLimit:
-		return r.Code == CodeExecLimit
 	}
 	return false
 }

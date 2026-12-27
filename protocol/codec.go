@@ -192,26 +192,6 @@ func encode(frame Frame) *object {
 		m.put("argv", f.Argv)
 		m.put("timeoutSeconds", f.TimeoutSeconds)
 		m.putPresent("gc", f.GC)
-	case Exec:
-		f = checkExec(f)
-		m.put("requestId", encodeUUID(f.RequestID, "exec request"))
-		m.put("op", string(f.Op))
-		m.put("leaseId", f.LeaseID)
-		m.put("execId", f.ExecID)
-		m.put("argv", f.Argv)
-		m.put("env", orEmptyMap(f.Env))
-		m.put("workdir", f.Workdir)
-		m.put("offset", f.Offset)
-		m.put("workVolume", f.WorkVolume)
-		m.put("secretEnv", f.SecretEnv)
-		if len(f.ExecIDs) == 0 {
-			m.put("execIds", nil)
-		} else {
-			m.put("execIds", f.ExecIDs)
-		}
-		if f.SecretFiles {
-			m.put("secretFiles", true)
-		}
 	case SharedImageBuild:
 		f = checkSharedImageBuild(f)
 		m.put("requestId", encodeUUID(f.RequestID, "image build request"))
@@ -283,24 +263,6 @@ func encode(frame Frame) *object {
 		m.put("truncated", f.Truncated)
 		m.put("exitCode", f.ExitCode)
 		m.put("stderr", f.Stderr)
-	case ExecResult:
-		m.put("requestId", encodeUUID(f.RequestID, "exec result"))
-		m.put("status", string(checkKnown(f.Status, dockerStatuses, "status")))
-		m.put("detail", f.Detail)
-		m.put("text", f.Text)
-		m.put("offset", f.Offset)
-		m.put("more", f.More)
-		execs := make([]any, len(f.Execs))
-		for i, r := range f.Execs {
-			execs[i] = encodeExecReport(newObject(), r)
-		}
-		m.put("execs", execs)
-	case ExecExited:
-		if isBlank(f.LeaseID) {
-			refuse("an exec-exited frame names no lease")
-		}
-		m.put("leaseId", f.LeaseID)
-		encodeExecReport(m, f.Report)
 	case ImageBuildResult:
 		m.put("requestId", encodeUUID(f.RequestID, "image build result"))
 		m.put("status", string(checkKnown(f.Status, dockerStatuses, "status")))
@@ -449,15 +411,6 @@ func encodeReport(r LeaseReport) *object {
 		putPresent("digest", r.Digest).
 		putPresent("memoryLimitGeneration", r.MemoryLimitGeneration)
 	return m
-}
-
-func encodeExecReport(m *object, r ExecReport) *object {
-	checkExecReport(r)
-	return m.put("execId", r.ExecID).
-		put("state", string(r.State)).
-		put("exitCode", r.ExitCode).
-		put("oomKilled", r.OOMKilled).
-		put("detail", r.Detail)
 }
 
 func encodeUUID(id, what string) string {
@@ -654,33 +607,6 @@ func checkReport(r LeaseReport) LeaseReport {
 	return r
 }
 
-func checkExecReport(r ExecReport) {
-	if isBlank(r.ExecID) {
-		refuse("an exec report names no exec")
-	}
-	checkKnown(r.State, execStates, "state")
-}
-
-func checkExec(e Exec) Exec {
-	checkKnown(e.Op, execOps, "op")
-	if isBlank(e.LeaseID) {
-		refuse("an exec request names no lease")
-	}
-	if e.Op != ExecStates && (e.ExecID == nil || isBlank(*e.ExecID)) {
-		refuse("an exec request names no exec")
-	}
-	if e.Op == ExecStart && len(e.Argv) == 0 {
-		refuse("an exec start has no command")
-	}
-	if e.Offset != nil && *e.Offset < 0 {
-		refuse("an exec log offset is negative: %d", *e.Offset)
-	}
-	if e.WorkVolume != nil && isBlank(*e.WorkVolume) {
-		e.WorkVolume = nil
-	}
-	return e
-}
-
 func checkSharedImageBuild(b SharedImageBuild) SharedImageBuild {
 	checkKnown(b.Op, imageBuildOps, "op")
 	if isBlank(b.LeaseID) {
@@ -752,7 +678,6 @@ func init() {
 				GC:             str(o, "gc"),
 			}
 		},
-		TypeExec: decodeExec,
 		TypeImageBuild: func(o *object) Frame {
 			return checkSharedImageBuild(SharedImageBuild{
 				RequestID: uuid(o, "requestId"),
@@ -807,7 +732,6 @@ func init() {
 			}
 			return r
 		},
-		TypeExecResult: decodeExecResult,
 		TypeImageBuildResult: func(o *object) Frame {
 			return ImageBuildResult{
 				RequestID: uuid(o, "requestId"),
@@ -815,19 +739,6 @@ func init() {
 				Address:   nonBlank(str(o, "address")),
 				Detail:    str(o, "detail"),
 			}
-		},
-		TypeExecExited: func(o *object) Frame {
-			f := ExecExited{
-				LeaseID: required(o, "leaseId"),
-				Report: ExecReport{
-					ExecID:    required(o, "execId"),
-					State:     constant(o, "state", execStates),
-					ExitCode:  integer(o, "exitCode"),
-					OOMKilled: boolPtr(o, "oomKilled"),
-					Detail:    str(o, "detail"),
-				},
-			}
-			return f
 		},
 	}
 }
@@ -1070,30 +981,6 @@ func decodeSpec(o *object) LeaseSpec {
 	return s
 }
 
-func decodeExec(o *object) Frame {
-	e := Exec{
-		RequestID:  uuid(o, "requestId"),
-		Op:         constant(o, "op", execOps),
-		LeaseID:    required(o, "leaseId"),
-		ExecID:     str(o, "execId"),
-		Argv:       stringListOrNil(o, "argv"),
-		Env:        stringMap(o, "env"),
-		Workdir:    str(o, "workdir"),
-		Offset:     long(o, "offset"),
-		WorkVolume: str(o, "workVolume"),
-		SecretEnv:  boolPtr(o, "secretEnv"),
-		ExecIDs:    stringListOrNil(o, "execIds"),
-	}
-	switch v := o.get("secretFiles").(type) {
-	case nil:
-	case bool:
-		e.SecretFiles = v
-	default:
-		refuse("unknown secretFiles: %s", javaToString(v))
-	}
-	return checkExec(e)
-}
-
 func decodeInventory(o *object) Frame {
 	inv := Inventory{}
 	for _, l := range objects(o, "leases") {
@@ -1157,33 +1044,6 @@ func decodeHealthChecked(o *object) Frame {
 		}
 	}
 	return h
-}
-
-func decodeExecResult(o *object) Frame {
-	r := ExecResult{
-		RequestID: uuid(o, "requestId"),
-		Status:    constant(o, "status", dockerStatuses),
-		Detail:    str(o, "detail"),
-		Offset:    long(o, "offset"),
-		More:      boolVal(o, "more"),
-		Execs:     []ExecReport{},
-	}
-	if t := str(o, "text"); t != nil {
-		r.Text = *t
-	}
-	if o.get("execs") != nil {
-		for _, e := range objects(o, "execs") {
-			rep := ExecReport{
-				ExecID:    required(e, "execId"),
-				State:     constant(e, "state", execStates),
-				ExitCode:  integer(e, "exitCode"),
-				OOMKilled: boolPtr(e, "oomKilled"),
-				Detail:    str(e, "detail"),
-			}
-			r.Execs = append(r.Execs, rep)
-		}
-	}
-	return r
 }
 
 func presenceFromWire(s *string) LoginPresence {

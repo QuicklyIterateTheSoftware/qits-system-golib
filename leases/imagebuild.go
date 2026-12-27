@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 )
 
@@ -66,11 +67,14 @@ func (c *Client) EndImageBuild(ctx context.Context, leaseID, buildID string) err
 	return err
 }
 
+// imageBuildID is an image build's id as qits-system takes it.
+var imageBuildID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,128}$`)
+
 // CheckImageBuildID refuses a build id qits-system would answer 400: 1 to 128
 // of A-Z, a-z, 0-9, '.', '_' and '-'. It refuses "." and ".." too, which are
 // no path segments of their own.
 func CheckImageBuildID(id string) error {
-	if !execKey.MatchString(id) || id == "." || id == ".." {
+	if !imageBuildID.MatchString(id) || id == "." || id == ".." {
 		return fmt.Errorf("leases: an image build's id is 1 to 128 of [A-Za-z0-9._-], not %q", id)
 	}
 	return nil

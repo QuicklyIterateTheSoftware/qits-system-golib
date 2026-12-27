@@ -185,29 +185,6 @@ func TestALoginStateWithoutAgyReadsItAsUnknown(t *testing.T) {
 	}
 }
 
-func TestASecretFilesThatIsNoBooleanIsMalformed(t *testing.T) {
-	base := `{"type":"exec","requestId":"` + r1 + `","op":"START","leaseId":"l","execId":"e","argv":["x"]`
-	for _, v := range []string{`"true"`, `1`, `"yes"`} {
-		if got := reason(t, base+`,"secretFiles":`+v+`}`); got != protocol.ReasonMalformed {
-			t.Errorf("secretFiles %s: %s", v, got)
-		}
-	}
-	e := decode(t, base+`,"secretFiles":false,"secretEnv":"yes"}`).(protocol.Exec)
-	if e.SecretFiles || e.SecretEnv != nil {
-		t.Errorf("%+v", e)
-	}
-	for _, text := range []string{
-		`{"type":"exec","requestId":"` + r1 + `","op":"START","leaseId":"l","execId":"e"}`,
-		`{"type":"exec","requestId":"` + r1 + `","op":"LOG_PAGE","leaseId":"l"}`,
-		`{"type":"exec","requestId":"` + r1 + `","op":"LOG_PAGE","leaseId":"l","execId":"e","offset":-1}`,
-		`{"type":"exec","requestId":"` + r1 + `","op":"STATES"}`,
-	} {
-		if got := reason(t, text); got != protocol.ReasonMalformed {
-			t.Errorf("%s: %s", text, got)
-		}
-	}
-}
-
 func TestTheAckExtensionsAreReadAsTheRunnerReadsThem(t *testing.T) {
 	a := decode(t, `{"type":"ack","capabilityVersion":1,"slots":"x","slotImages":{"workspace":"w","desk":"d","ci":"c","agent":"a"},`+
 		`"nodeMirror":{"git":false,"image":"ignored"},"nodeMirrorResets":{"git":2.0},"builderMemory":0}`).(protocol.Ack)

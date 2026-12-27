@@ -358,31 +358,6 @@ type Docker struct {
 	GC *string
 }
 
-// Exec runs, reads or ends a command in a running lease (qits-3601). ExecID is
-// required unless Op is STATES; START needs a non-empty Argv; Offset is not
-// negative. ExecIDs is written null when empty, SecretFiles only when true; a
-// blank WorkVolume is nil.
-type Exec struct {
-	RequestID   string
-	Op          ExecOp
-	LeaseID     string
-	ExecID      *string
-	Argv        []string
-	Env         map[string]string
-	Workdir     *string
-	Offset      *int64
-	WorkVolume  *string
-	SecretEnv   *bool
-	ExecIDs     []string
-	SecretFiles bool
-}
-
-// String prints the env's keys only.
-func (e Exec) String() string {
-	return fmt.Sprintf("Exec{requestId=%s op=%s leaseId=%s execId=%s argv=%v env=%v}",
-		e.RequestID, e.Op, e.LeaseID, deref(e.ExecID), e.Argv, sortedKeys(e.Env))
-}
-
 // SharedImageBuild begins or ends an image build inside a running RELEASE lease
 // on the node's shared builder (type "image-build", qits-5338). It is not the
 // ImageBuild of an IMAGE_BUILD lease's spec. LeaseID and BuildID are required,
@@ -402,7 +377,6 @@ func (SignIn) FrameType() string           { return TypeSignIn }
 func (SignInCode) FrameType() string       { return TypeSignInCode }
 func (SignInCancel) FrameType() string     { return TypeSignInCancel }
 func (Docker) FrameType() string           { return TypeDocker }
-func (Exec) FrameType() string             { return TypeExec }
 func (SharedImageBuild) FrameType() string { return TypeImageBuild }
 
 // --- target frames, runner -> qits-system ----------------------------------------------------
@@ -517,34 +491,6 @@ type DockerResult struct {
 	Stderr    *string
 }
 
-// ExecResult answers an Exec frame. Text is never null on the wire; Execs is
-// always written.
-type ExecResult struct {
-	RequestID string
-	Status    DockerStatus
-	Detail    *string
-	Text      string
-	Offset    *int64
-	More      bool
-	Execs     []ExecReport
-}
-
-// ExecReport is one command's state. ExecID and State are required.
-type ExecReport struct {
-	ExecID    string
-	State     ExecState
-	ExitCode  *int
-	OOMKilled *bool
-	Detail    *string
-}
-
-// ExecExited tells qits-system a command ended, unasked; its report's fields
-// are written flat after leaseId.
-type ExecExited struct {
-	LeaseID string
-	Report  ExecReport
-}
-
 // ImageBuildResult answers a SharedImageBuild frame (qits-5338). To a BEGIN:
 //   - OK with an Address: build on the shared builder there.
 //   - OK without one: it cannot be had, and Detail says why; build with the
@@ -568,8 +514,6 @@ func (LoginState) FrameType() string       { return TypeLoginState }
 func (HealthChecked) FrameType() string    { return TypeHealthChecked }
 func (SignInProgress) FrameType() string   { return TypeSignInProgress }
 func (DockerResult) FrameType() string     { return TypeDockerResult }
-func (ExecResult) FrameType() string       { return TypeExecResult }
-func (ExecExited) FrameType() string       { return TypeExecExited }
 func (ImageBuildResult) FrameType() string { return TypeImageBuildResult }
 
 func deref(s *string) string {

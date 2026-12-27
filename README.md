@@ -123,23 +123,6 @@ eventstream.Listener{
   is nil until a runner reported it. `targetevents.TargetLeaseChanged` carries
   both.
 
-- **Steps as commands in one container** (qits-3601). `StartExec(ctx, lease,
-  StartExec{Argv | Script, Env, Workdir, WorkKey})` starts a command in a
-  RUNNING RELEASE lease and answers it RUNNING; `ListExecs`, `GetExec`,
-  `CancelExec` read and end it (`ExecExited` with `ExitCode` and `OOMKilled`,
-  `ExecFailed`, `ExecCancelled`). `ExecLogPage(ctx, lease, exec, cursor)` and
-  `FollowExecLog` read its log by byte cursor, secrets as `***`; the log is
-  there while the lease runs. Env values are never stored or shown: reads
-  answer `EnvKeys`. At most 4 commands run in a lease (409 `EXEC_LIMIT`,
-  `ErrExecLimit`). Give each start a `Key` of your own (`CheckExecKey`): a
-  start repeated with it, after a timeout or a restart, answers the command
-  the first one made (200) instead of starting another. `FindExecs(ctx, lease,
-  key)` answers the command of a key (qits-3545): a preparer runs thousands
-  of commands, more than one answer holds, so look one up by its key rather
-  than with `ListExecs`. A command runs in
-  `/work/<work key>` by default, in a request's lease as in the preparer, so
-  the worktrees the preparer made there work in both.
-
 - **Memory resized in place** (qits-3601). `ResizeLeaseMemory(ctx, lease, mb)`:
   a smaller size at once, a larger one when the target has room, the lease
   RUNNING meanwhile with `ReleaseMemory` held and `ReleaseMemoryRequested`
@@ -156,23 +139,23 @@ eventstream.Listener{
   one lease with `Role` `RolePreparer` on every target that offers release
   memory, at qits-system's fixed limit (6144m), outside the release memory.
   `PreparerOnTarget(name)` finds it by its target's name (`PreparerOn(targetID)`
-  is deprecated). Run preparation in it with `StartExec`,
-  `WorkKey` naming the request (its volume held with `HoldWorkVolume`); it
-  runs in `/work/<work key>`, one command at a time per request (409
-  `EXEC_BUSY`, `ErrExecBusy`), up to 4 at once. `DeleteReleasePreparer` ends
-  them all.
+  is deprecated). It sees every request's work directory at `/work/<work key>`
+  (its volume held with `HoldWorkVolume`). `DeleteReleasePreparer` ends them
+  all.
+
+- **No commands** (qits-5338). This library runs no command in a lease: the
+  steps of a release run in the step daemon of its container, which talks to
+  qits-release itself.
 
 - **Release isolation** (qits-3510). `LeaseSpec.MountPolicy:
   leases.MountPolicyGitReadOnly` mounts a request's git store, `<work
   key>/git`, read-only at `/workspace/git` and `/work/<work key>/git`; only a
   RELEASE request's own lease takes it (400 `MOUNT_POLICY_NOT_ALLOWED` on a
-  preparer or another slot type). `StartExec{SecretFiles: true}` hands the
-  variables the runner names secret to the command as files: each is written
-  to `/dev/shm/qits-exec.<exec>/<KEY>` and the command gets `<KEY>_FILE`.
-  Only a runner that reports `releaseIsolation` is sent either: a door that
-  knows the target refuses with 409 `RELEASE_ISOLATION_UNSUPPORTED`, and a
-  lease not yet on a target waits QUEUED, with a detail, until its target's
-  runner reports it. Both are left out of the body when unset.
+  preparer or another slot type). Only a runner that reports
+  `releaseIsolation` is sent it: a door that knows the target refuses with 409
+  `RELEASE_ISOLATION_UNSUPPORTED`, and a lease not yet on a target waits
+  QUEUED, with a detail, until its target's runner reports it. It is left out
+  of the body when unset.
 
 - **An image build on the node's shared builder** (qits-5338). A step of a
   RUNNING RELEASE lease that builds an image asks for its node's shared builder
@@ -275,16 +258,15 @@ qits-system-service's `golden-masters/` (the parent directory of it).
 `testdata/golden-masters/qits-system` here is a copy of qits-system-goservice's
 `golden-masters/`, last taken for qits-4739, whose WORKSPACE requests name their
 project, without the states of the retired DESK (qits-4856) and ad-hoc
-(qits-5350) types; `testdata/pacts` in `leasepact` holds the pacts the kit makes
-for the tenants.
+(qits-5350) types and without the commands in a lease (qits-5338);
+`testdata/pacts` in `leasepact` holds the pacts the kit makes for the tenants.
 
 The RELEASE tenant's states: `TargetOfferingReleaseMemory`,
-`HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`, and
+`HeldReleaseWorkVolume`, `QueuedReleaseLease`, `RunningReleaseLease`,
 `ExitedReleaseLease` (an OOM-killed step, with its log page),
-`ReleaseLeaseRunningACommand` (qits-3601: the command calls and a grow),
 `StandingReleasePreparer` (the preparer calls) and
 `RunningReleaseLeaseWithReadOnlyGitStore` (qits-3510: a create with
-`mountPolicy` and a start with `secretFiles`). The call
+`mountPolicy`). The call
 `LeaseLogPage` binds `leaseId`, `text`, `truncated` and `next`. A row that
 reads the exit binds it by name: `Reads: []string{"id", "state", "exitCode",
 "oomKilled"}`.

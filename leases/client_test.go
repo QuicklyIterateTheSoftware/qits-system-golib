@@ -774,7 +774,7 @@ func TestRefusedSaysWhatWasAsked(t *testing.T) {
 // cut off mid-way (qits-3545).
 func TestAnOversizedAnswerSaysSo(t *testing.T) {
 	c, _ := fake(t, 200, `[`+strings.Repeat(" ", maxAnswer)+`]`)
-	_, err := c.ListExecs(t.Context(), "l1")
+	_, err := c.ListLeases(t.Context(), ListFilter{})
 	if err == nil || !strings.Contains(err.Error(), "larger than 32 MiB") {
 		t.Errorf("err = %v", err)
 	}
