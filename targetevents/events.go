@@ -19,16 +19,18 @@ const (
 	NameTargetLoginChanged = "TargetLoginChanged"
 )
 
-// TargetLeaseChanged says a lease's state moved, its detail changed with the
-// state held, or its OOM kills rose. Owners also reconcile from the lease
-// list, so a lost event only delays them.
+// TargetLeaseChanged says how a lease came out (qits-5566): EXITED or FAILED
+// when what ran on it is over, then ENDED when it is given back. No other
+// state is sent, nor a change of the detail, an OOM kill in a lease that runs
+// on, or an applied memory limit: leases.Client.FollowLeases tells those.
+// Owners also reconcile from the lease list, so a lost event only delays them.
 type TargetLeaseChanged struct {
 	EventID  string `json:"-"`
 	LeaseID  string `json:"leaseId"`
 	OwnerApp string `json:"ownerApp"`
 	OwnerRef string `json:"ownerRef"`
 	SlotType string `json:"slotType"`
-	// TargetID is "" while the lease is QUEUED.
+	// TargetID is "" for a lease that ended before a target took it.
 	TargetID string `json:"targetId"`
 	State    string `json:"state"`
 	// ExitCode is set for EXITED.
@@ -42,7 +44,7 @@ type TargetLeaseChanged struct {
 	OccurredAt time.Time `json:"-"`
 	// ProjectID is the SLUG of the lease's project; "" for a lease no project owns.
 	ProjectID string `json:"projectId"`
-	// TargetName is the target's name; "" while QUEUED or when the target is gone.
+	// TargetName is the target's name; "" without a target or when it is gone.
 	TargetName string `json:"targetName"`
 	// OOMKilled is docker's State.OOMKilled of the lease's exited container
 	// (qits-3408): with ExitCode it tells a step that failed from one the

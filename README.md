@@ -242,6 +242,9 @@ The types follow qits-system's records field for field. `EventID` and
 `OccurredAt` come from the frame: the payload never holds them. A null or
 absent text is `""`, a null number `nil`. `ProjectID` is the project's slug.
 
+`TargetLeaseChanged` is sent for the outcome of a lease alone (`EXITED`, `FAILED`, `ENDED`; qits-5566).
+To follow every state, use `leases.Client.FollowLeases`.
+
 qits-eventstream-golib says a consumer decodes into its own structs. These
 types are the exception the owner asked for in epic qits-3328: they live with
 their publisher's client, and change with it.
