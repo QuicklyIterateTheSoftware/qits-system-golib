@@ -55,7 +55,6 @@ var (
 	remove    = contracts.OnOperation("deleteWorkspaceContainer")
 	reconcile = contracts.OnSchedule("TargetLeaseEvents.reconcile")
 	sweep     = contracts.OnSchedule("StaleResolverSweep.sweep")
-	logins    = contracts.OnSchedule("TargetLoginEvents.reconcile")
 	create    = contracts.OnOperation("createWorkspace")
 )
 
@@ -80,7 +79,6 @@ func TestTheTenantsPacts(t *testing.T) {
 			{Trigger: sweep, State: RunningWorkspaceLease, Call: ListLeases},
 			{Trigger: sweep, State: RunningWorkspaceLease, Call: RefreshLease},
 			{Trigger: remove, State: UnusedWorkspaceWorkVolume, Call: PurgeWorkVolume},
-			{Trigger: logins, State: DeclaredTarget, Call: ListTargets},
 			{Trigger: create, State: ConnectedTargetWithLeases, Call: TargetCapacity},
 			// qits-4385: a lease and a work volume that are not there, known by their codes.
 			{Trigger: reconcile, State: NoSuchLease, Call: GetLease},
@@ -196,7 +194,7 @@ func TestTheWorkspacesPactSendsTheRecordedRequest(t *testing.T) {
 	if err := json.Unmarshal(raw, &pact); err != nil {
 		t.Fatal(err)
 	}
-	if len(pact.Interactions) != 16 {
+	if len(pact.Interactions) != 15 {
 		t.Fatalf("%d interactions", len(pact.Interactions))
 	}
 	for _, i := range pact.Interactions {
@@ -213,7 +211,7 @@ func TestTheWorkspacesPactSendsTheRecordedRequest(t *testing.T) {
 			if q := i.Request.Query["reason"]; len(q) != 1 || q[0] != "stop-container by alice" {
 				t.Errorf("end query = %v", i.Request.Query)
 			}
-		case "TargetLoginEvents.reconcile: listTargets":
+		case "ensureWorkspaceContainer: listTargets":
 			if _, ok := i.Request.Headers["Authorization"]; ok {
 				t.Error("qits-system recorded no bearer for the target list, and the pact sends one")
 			}

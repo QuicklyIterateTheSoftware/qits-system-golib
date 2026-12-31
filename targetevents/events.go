@@ -1,6 +1,6 @@
-// Package targetevents holds qits-system's two events a lease owner listens
-// for, TargetLeaseChanged and TargetLoginChanged, field for field as
-// qits-system publishes them (eu.wohlben.qits.system.targets.events).
+// Package targetevents holds qits-system's event a lease owner listens
+// for, TargetLeaseChanged, field for field as
+// qits-system publishes it (eu.wohlben.qits.system.targets.events).
 //
 // The payload holds every field but EventID and OccurredAt, which travel in
 // the frame. A null or absent text is "", a null number nil.
@@ -13,10 +13,9 @@ import (
 	eventstream "qits.wohlben.eu/qits-eventstream-golib"
 )
 
-// The events' names on the bus.
+// The event's name on the bus.
 const (
 	NameTargetLeaseChanged = "TargetLeaseChanged"
-	NameTargetLoginChanged = "TargetLoginChanged"
 )
 
 // TargetLeaseChanged says how a lease came out (qits-5566): EXITED or FAILED
@@ -55,37 +54,11 @@ type TargetLeaseChanged struct {
 	MemoryLimitBytes *int64 `json:"memoryLimitBytes"`
 }
 
-// TargetLoginChanged says a harness's sign-in on a target changed: PRESENT,
-// ABSENT or UNKNOWN.
-type TargetLoginChanged struct {
-	EventID    string `json:"-"`
-	TargetID   string `json:"targetId"`
-	TargetName string `json:"targetName"`
-	Claude     string `json:"claude"`
-	Kimi       string `json:"kimi"`
-	// Agy is the Antigravity CLI's sign-in; "" from a qits-system that
-	// predates it, which a reader treats as UNKNOWN.
-	Agy string `json:"agy"`
-	// CheckedAt is the runner's probe instant, ISO-8601, as it reported it.
-	CheckedAt  string    `json:"checkedAt"`
-	OccurredAt time.Time `json:"-"`
-}
-
 // LeaseChanged decodes a TargetLeaseChanged frame.
 func LeaseChanged(f eventstream.Frame) (TargetLeaseChanged, error) {
 	var e TargetLeaseChanged
 	if err := decode(f, NameTargetLeaseChanged, &e); err != nil {
 		return TargetLeaseChanged{}, err
-	}
-	e.EventID, e.OccurredAt = f.ID, f.OccurredAt
-	return e, nil
-}
-
-// LoginChanged decodes a TargetLoginChanged frame.
-func LoginChanged(f eventstream.Frame) (TargetLoginChanged, error) {
-	var e TargetLoginChanged
-	if err := decode(f, NameTargetLoginChanged, &e); err != nil {
-		return TargetLoginChanged{}, err
 	}
 	e.EventID, e.OccurredAt = f.ID, f.OccurredAt
 	return e, nil

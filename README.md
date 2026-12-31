@@ -7,7 +7,7 @@ and qits-projects (epic qits-3328).
 | Package | What it is |
 | --- | --- |
 | `leases` | The client: create, list, read, end, refresh and roll a lease; read a RELEASE step's log; hold and purge a work volume; list the targets and their capacity. |
-| `targetevents` | The events `TargetLeaseChanged` and `TargetLoginChanged`, decoded from an eventstream `Frame`. |
+| `targetevents` | The event `TargetLeaseChanged`, decoded from an eventstream `Frame`. |
 | `leasepact` | For tests only: the consumer pact with qits-system, built from qits-system's golden masters, and the guard entry. |
 | `protocol` | The target runner's control-socket wire (qits-4294): every frame in both directions as a typed Go value, and `Encode`/`Decode`, spelled byte for byte as the Java codec it was ported from spelled them. |
 | `protocol/goldenframes` | The golden frames, one JSON file per frame variant, embedded as `goldenframes.FS`: the source, edited by hand, that qits-system-goservice and the Go runner read. |

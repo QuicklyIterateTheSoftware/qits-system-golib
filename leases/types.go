@@ -327,7 +327,6 @@ type Target struct {
 	Maximums MaybeSlotCounts `json:"maximums"`
 	// Used are the GRANTED, RUNNING and ENDING leases per type.
 	Used             SlotCounts `json:"used"`
-	Login            *Login     `json:"login"`
 	Connected        bool       `json:"connected"`
 	ConnectedSince   *time.Time `json:"connectedSince"`
 	Quarantined      bool       `json:"quarantined"`
@@ -402,17 +401,6 @@ type SlotCounts struct {
 type MaybeSlotCounts struct {
 	Workspace *int `json:"workspace"`
 	Desk      *int `json:"desk"`
-}
-
-// Login is a target's sign-in per harness: PRESENT, ABSENT or UNKNOWN, and
-// when the runner last checked.
-type Login struct {
-	Claude string `json:"claude"`
-	Kimi   string `json:"kimi"`
-	// Agy is the Antigravity CLI's sign-in; a qits-system that predates it
-	// leaves it out, and a reader treats that "" as UNKNOWN.
-	Agy       string     `json:"agy"`
-	CheckedAt *time.Time `json:"checkedAt"`
 }
 
 // Capacity is how many more leases of one type the targets can grant now

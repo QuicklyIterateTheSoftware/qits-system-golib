@@ -17,8 +17,8 @@ when the ci-slot image moves, never above it. `leasepact` links libpact_ffi
   qits-system-service (`LeaseController`, `WorkVolumeController`,
   `TargetController`, `TargetViews`, `TargetRefusal`) and its golden masters.
   When qits-system changes, change this library in the same campaign.
-- **The events follow qits-system's records** (`TargetLeaseChanged`,
-  `TargetLoginChanged`) field for field, in order.
+- **The events follow qits-system's records** (`TargetLeaseChanged`)
+  field for field, in order.
   `TestTheFieldsAreQitsSystemsComponents` holds them equal.
 - **No HTTP or auth code of our own.** The bearer and the platform headers
   come from qits-integrations-golib (`httpx.NewClient`, `auth`). The one

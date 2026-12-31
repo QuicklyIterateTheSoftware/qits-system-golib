@@ -50,31 +50,11 @@ func TestALeaseChangeDecodesFieldForField(t *testing.T) {
 	}
 }
 
-func TestALoginChangeDecodesFieldForField(t *testing.T) {
-	payload := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","agy":"ABSENT","targetId":"t-1","targetName":"lab"}`
-	want := TargetLoginChanged{
-		EventID: "01a25071-0000-7000-8000-000000000001", TargetID: "t-1", TargetName: "lab",
-		Claude: "PRESENT", Kimi: "UNKNOWN", Agy: "ABSENT", CheckedAt: "2026-12-07T11:59:58Z", OccurredAt: at,
-	}
-	got, err := LoginChanged(frame(NameTargetLoginChanged, payload))
-	if err != nil || got != want {
-		t.Fatalf("got %+v (%v)\nwant %+v", got, err, want)
-	}
-	// An older qits-system omits agy; decoding leaves it "" (treated as UNKNOWN by readers).
-	legacy := `{"checkedAt":"2026-12-07T11:59:58Z","claude":"PRESENT","kimi":"UNKNOWN","targetId":"t-1","targetName":"lab"}`
-	wantLegacy := want
-	wantLegacy.Agy = ""
-	if gotLegacy, err := LoginChanged(frame(NameTargetLoginChanged, legacy)); err != nil || gotLegacy != wantLegacy {
-		t.Fatalf("legacy got %+v (%v)\nwant %+v", gotLegacy, err, wantLegacy)
-	}
-}
-
 // The Go fields are qits-system's record components, in order, eventId and
 // occurredAt included.
 func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
 	for typ, want := range map[reflect.Type]string{
 		reflect.TypeOf(TargetLeaseChanged{}): "eventId leaseId ownerApp ownerRef slotType targetId state exitCode detail oomKills oomScope occurredAt projectId targetName oomKilled memoryLimitBytes",
-		reflect.TypeOf(TargetLoginChanged{}): "eventId targetId targetName claude kimi agy checkedAt occurredAt",
 	} {
 		var names []string
 		for i := range typ.NumField() {
@@ -93,19 +73,10 @@ func TestTheFieldsAreQitsSystemsComponents(t *testing.T) {
 }
 
 func TestAnotherFrameOrABadPayloadIsRefused(t *testing.T) {
-	if _, err := LeaseChanged(frame(NameTargetLoginChanged, `{}`)); err == nil || !strings.Contains(err.Error(), "not a TargetLeaseChanged") {
+	if _, err := LeaseChanged(frame("OtherEvent", `{}`)); err == nil || !strings.Contains(err.Error(), "not a TargetLeaseChanged") {
 		t.Errorf("err = %v", err)
-	}
-	if _, err := LoginChanged(frame(NameTargetLeaseChanged, `{}`)); err == nil {
-		t.Error("a lease change decoded as a login change")
 	}
 	if _, err := LeaseChanged(frame(NameTargetLeaseChanged, `{"exitCode":"x"}`)); err == nil {
 		t.Error("a bad payload decoded")
-	}
-	if _, err := LoginChanged(frame(NameTargetLoginChanged, `[`)); err == nil {
-		t.Error("a bad payload decoded")
-	}
-	if got, err := LoginChanged(frame(NameTargetLoginChanged, ``)); err != nil || got.TargetID != "" {
-		t.Errorf("an empty payload: %+v (%v)", got, err)
 	}
 }

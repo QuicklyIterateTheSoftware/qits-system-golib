@@ -107,7 +107,7 @@ type Row struct {
 	// Reason is the ?reason= an EndLease sends. "" sends the recorded one, if any.
 	Reason string
 	// Reads are the answer's body paths the service reads ("id",
-	// "login.claude"; a list's elements "$[*].id"). nil takes DefaultReads, or,
+	// "hostname"; a list's elements "$[*].id"). nil takes DefaultReads, or,
 	// where qits-system recorded a refusal (4xx, 5xx), its code and message;
 	// an empty list binds the status only. A refusal's code is bound to the
 	// recorded value, since the client acts on it; all else by its type.
@@ -125,7 +125,7 @@ func DefaultReads(c Call) []string {
 	case ListLeases:
 		return each(lease)
 	case ListTargets:
-		return each([]string{"id", "name", "hostname", "engineId", "login.claude", "login.kimi", "login.agy", "login.checkedAt"})
+		return each([]string{"id", "name", "hostname", "engineId"})
 	case TargetCapacity:
 		return []string{"slotType", "held", "queued", "grantable",
 			"targets[].name", "targets[].held", "targets[].grantable", "targets[].detail"}

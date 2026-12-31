@@ -2,7 +2,7 @@
 // qits-system's lease APIs. The code is in the sub-packages:
 //
 //	leases        the client: leases, work volumes, targets
-//	targetevents  the events TargetLeaseChanged and TargetLoginChanged
+//	targetevents  the event TargetLeaseChanged
 //	leasepact     for tests only: the consumer pact with qits-system
 //
 // The module path is qits.<QITS_DOMAIN>/qits-system-golib. The domain is
